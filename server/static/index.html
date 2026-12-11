@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitor IoT</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Monitor IoT</h1>
+    <div class="conexion" id="conexion">Conectando…</div>
+  </header>
+
+  <main>
+    <section class="resumen">
+      <div class="dato"><span>Mediciones recibidas</span><strong id="total-mediciones">–</strong></div>
+      <div class="dato"><span>Alarmas registradas</span><strong id="total-alarmas">–</strong></div>
+      <div class="dato"><span>Servidor activo desde</span><strong id="inicio">–</strong></div>
+    </section>
+
+    <section>
+      <h2>Sensores</h2>
+      <div id="sensores" class="sensores">
+        <p class="vacio">Esperando datos del sensor por UDP…</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-titulo">
+        <h2>Últimas mediciones</h2>
+        <select id="filtro-sensor" aria-label="Sensor"></select>
+      </div>
+      <canvas id="grafica" height="260"></canvas>
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr><th>Seq</th><th>Recibido</th><th>Valor</th><th>Umbral</th><th>Origen UDP</th></tr>
+          </thead>
+          <tbody id="tabla-mediciones"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Historial de alarmas</h2>
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Recibido</th><th>Sensor</th><th>Evento</th><th>Valor</th><th>Umbral</th><th>Conexión TCP</th></tr>
+          </thead>
+          <tbody id="tabla-alarmas"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>Mediciones por UDP · Alarmas por TCP · Consulta por HTTP</footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>
