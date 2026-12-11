@@ -54,6 +54,33 @@ python3 sensor.py --tipo humedad --umbral 65 --host IP_DEL_SERVIDOR --id humedad
 
 Se pueden ejecutar varios sensores a la vez con distinto `--id`. El panel muestra una tarjeta por sensor.
 
+### Modo demo (para la sustentación)
+Con `--demo` el sensor no usa valores aleatorios. Sigue una secuencia fija que se repite, calculada a partir del umbral:
+
+| Fase | Mediciones | Temperatura (umbral 30 °C) | Humedad (umbral 65 %) |
+|---|---|---|---|
+| NORMAL | 1–10 | ≈ 25 °C | ≈ 55 % |
+| SUBIDA | 11–12 | 27.5 → 29 °C | 60 → 63 % |
+| ALARMA | 13–17 | 31.5 → 34 → 31.5 °C | 68 → 73 → 68 % |
+| BAJADA | 18–19 | 28.5 → 26.5 °C | 62 → 58 % |
+
+- La **medición 13** envía la ALARMA por TCP y la **18** envía la NORMALIZADA.
+- El ciclo dura 19 mediciones, así que la siguiente alarma llega en la 32, luego en la 51, y así sucesivamente.
+- Con el intervalo por defecto de 2 s, la primera alarma aparece a los 26 s.
+
+```bash
+# Terminal 1
+python3 sensor.py --demo --tipo temperatura --host IP_DEL_SERVIDOR
+# Terminal 2
+python3 sensor.py --demo --tipo humedad --host IP_DEL_SERVIDOR
+```
+| Opción | Por defecto | Descripción |
+|---|---|---|
+| `--normales` | 10 | Mediciones normales antes de subir |
+| `--sobre` | 5 | Mediciones por encima del umbral en cada ciclo |
+
+Por ejemplo, `--normales 5 --sobre 3` hace que la primera alarma llegue en la medición 8. Si se cambia `--umbral`, la secuencia se ajusta a ese valor.
+
 ### 3. Panel web
 Abra en el navegador `http://IP_DEL_SERVIDOR:8080/`. Desde un celular o una tablet, conéctelos a la misma red WiFi que el servidor.
 

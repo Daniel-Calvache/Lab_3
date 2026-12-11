@@ -54,6 +54,51 @@ class SensorSimulado:
         return round(self.valor, 2)
 
 
+class SensorDemo:
+    """Secuencia fija y repetible para la sustentación (sin valores aleatorios).
+
+    Cada ciclo tiene 4 fases, calculadas a partir del umbral:
+      1. NORMAL:  'normales' mediciones por debajo del umbral.
+      2. SUBIDA:  2 mediciones acercándose al umbral.
+      3. ALARMA:  'sobre' mediciones por encima del umbral (la 1.ª dispara la ALARMA).
+      4. BAJADA:  2 mediciones de regreso (la 1.ª dispara NORMALIZADA).
+    Luego el ciclo se repite, así que cada ciclo produce exactamente una ALARMA
+    y una NORMALIZADA.
+    """
+
+    # Cuánto se aleja del umbral cada variable (en sus unidades).
+    DELTA = {"temperatura": 5.0, "humedad": 10.0}
+    # Pequeña oscilación fija para que la fase normal no sea una línea plana.
+    ONDULACION = [0.0, 0.15, 0.3, 0.1, -0.15, -0.3, -0.1, 0.2]
+
+    def __init__(self, tipo: str, umbral: float, normales: int = 10, sobre: int = 5):
+        cfg = CONFIG_TIPOS[tipo]
+        self.minimo, self.maximo = cfg["minimo"], cfg["maximo"]
+        d = self.DELTA[tipo]
+        self.ciclo = (
+            [("NORMAL", umbral - d + self.ONDULACION[i % len(self.ONDULACION)] * d / 5)
+             for i in range(normales)]
+            + [("SUBIDA", umbral - d * 0.5), ("SUBIDA", umbral - d * 0.2)]
+            + [("ALARMA", umbral + d * f)
+               for f in self._forma_pico(sobre)]
+            + [("BAJADA", umbral - d * 0.3), ("BAJADA", umbral - d * 0.7)]
+        )
+        self.posicion = 0
+        self.fase = "NORMAL"
+
+    @staticmethod
+    def _forma_pico(n: int) -> list:
+        """Fracciones > 0 que suben y bajan, p. ej. n=5 -> 0.3, 0.6, 0.8, 0.6, 0.3."""
+        if n == 1:
+            return [0.5]
+        return [0.3 + 0.5 * (1 - abs(2 * i / (n - 1) - 1)) for i in range(n)]
+
+    def leer(self) -> float:
+        self.fase, valor = self.ciclo[self.posicion % len(self.ciclo)]
+        self.posicion += 1
+        return round(max(self.minimo, min(self.maximo, valor)), 2)
+
+
 def enviar_alarma_tcp(host: str, puerto: int, mensaje: dict) -> bool:
     datos = (json.dumps(mensaje, ensure_ascii=False) + "\n").encode("utf-8")
     for intento in range(1, REINTENTOS_TCP + 1):
@@ -96,15 +141,27 @@ def main():
     parser.add_argument("--tcp-port", type=int, default=5006)
     parser.add_argument("--id", dest="sensor_id", help="Identificador del sensor")
     parser.add_argument("--cantidad", type=int, default=0, help="Número de mediciones (0 = infinito)")
+    demo = parser.add_argument_group("modo demo (secuencia fija para la sustentación)")
+    demo.add_argument("--demo", action="store_true",
+                      help="Usar valores fijos que superan el umbral cada cierto número de mediciones")
+    demo.add_argument("--normales", type=int, default=10,
+                      help="Mediciones normales antes de subir al umbral (por defecto 10)")
+    demo.add_argument("--sobre", type=int, default=5,
+                      help="Mediciones por encima del umbral en cada ciclo (por defecto 5)")
     args = parser.parse_args()
 
     if args.intervalo <= 0:
         parser.error("--intervalo debe ser mayor que 0")
+    if args.normales < 1 or args.sobre < 1:
+        parser.error("--normales y --sobre deben ser al menos 1")
 
     cfg = CONFIG_TIPOS[args.tipo]
     umbral = args.umbral if args.umbral is not None else cfg["umbral"]
     sensor_id = args.sensor_id or f"{args.tipo[:4]}-{socket.gethostname()}"[:64]
-    sensor = SensorSimulado(args.tipo, umbral)
+    if args.demo:
+        sensor = SensorDemo(args.tipo, umbral, args.normales, args.sobre)
+    else:
+        sensor = SensorSimulado(args.tipo, umbral)
 
     udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     destino_udp = (args.host, args.udp_port)
@@ -113,6 +170,12 @@ def main():
 
     print(f"Sensor '{sensor_id}' ({args.tipo}) | umbral {umbral} {cfg['unidad']} | "
           f"cada {args.intervalo} s")
+    if args.demo:
+        primera = args.normales + 3
+        print(f"  MODO DEMO: {args.normales} normales, 2 de subida, {args.sobre} sobre el umbral, "
+              f"2 de bajada (ciclo de {len(sensor.ciclo)} mediciones)")
+        print(f"  Primera ALARMA en la medición {primera}, "
+              f"NORMALIZADA en la {primera + args.sobre}")
     print(f"  UDP -> {args.host}:{args.udp_port}   TCP -> {args.host}:{args.tcp_port}")
     print("  Ctrl+C para detener\n")
 
@@ -135,6 +198,8 @@ def main():
                 # El SO asignó un puerto dinámico de origen en el primer sendto().
                 puerto_origen = udp.getsockname()[1]
                 marca = "  <-- SOBRE EL UMBRAL" if valor > umbral else ""
+                if args.demo:
+                    marca = f"  [{sensor.fase}]" + marca
                 print(f"[UDP] seq={seq:<5} {valor:>7.2f} {cfg['unidad']}  "
                       f"puerto {puerto_origen} -> {args.host}:{args.udp_port}  "
                       f"({len(datos)} bytes){marca}")
