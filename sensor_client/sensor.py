@@ -11,8 +11,8 @@
   una conexión nueva: handshake de 3 vías, envío, ACK de aplicación y cierre.
 
 Uso:
-    python sensor.py --tipo temperatura --umbral 30
-    python sensor.py --tipo humedad --umbral 70 --host 192.168.1.10 --intervalo 1
+    python3 sensor.py --tipo temperatura --umbral 30 --host IP_DEL_SERVIDOR
+    python3 sensor.py --tipo humedad --umbral 65 --host IP_DEL_SERVIDOR --intervalo 1
 """
 
 import argparse

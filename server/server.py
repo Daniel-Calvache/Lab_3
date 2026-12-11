@@ -1,8 +1,8 @@
 """Servidor IoT: arranca los servicios UDP, TCP y HTTP en hilos separados.
 
 Uso:
-    python server.py
-    python server.py --udp-port 5005 --tcp-port 5006 --http-port 8080 --host 0.0.0.0
+    python3 server.py
+    python3 server.py --udp-port 5005 --tcp-port 5006 --http-port 8080 --host 0.0.0.0
 
 Los puertos por defecto están en el rango de puertos registrados (1024-49151),
 así no requieren privilegios de administrador y no chocan con puertos bien
@@ -69,6 +69,12 @@ def main():
     print(f"    Mediciones  UDP  {ip}:{args.udp_port}")
     print(f"    Alarmas     TCP  {ip}:{args.tcp_port}")
     print(f"    Panel web   HTTP http://{ip}:{args.http_port}/")
+    print()
+    print("  Comando para el sensor (desde la carpeta sensor_client):")
+    puertos = ""
+    if args.udp_port != 5005 or args.tcp_port != 5006:
+        puertos = f" --udp-port {args.udp_port} --tcp-port {args.tcp_port}"
+    print(f"    python3 sensor.py --tipo temperatura --host {ip}{puertos}")
     print("  Ctrl+C para detener")
     print()
 

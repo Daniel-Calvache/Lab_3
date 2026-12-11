@@ -13,29 +13,35 @@ La arquitectura, los formatos de los mensajes, la relación con la teoría de ca
 ## Requisitos
 
 - Python 3.10 o superior. Solo usa la librería estándar, no hay que instalar nada.
+- En **Linux y macOS** el comando es `python3`. En **Windows** suele ser `python` o `py`. Los ejemplos usan `python3`.
 
 ## Ejecución
 
 ### 1. Servidor
 ```bash
 cd server
-python server.py
+python3 server.py
 ```
-Al arrancar muestra la IP del equipo y las URL, por ejemplo:
+Al arrancar muestra la IP del equipo, las URL y el comando exacto para el sensor. Por ejemplo, en un equipo con IP `192.168.1.115`:
 ```
   Servidor IoT en ejecución
-    Mediciones  UDP  192.168.1.10:5005
-    Alarmas     TCP  192.168.1.10:5006
-    Panel web   HTTP http://192.168.1.10:8080/
+    Mediciones  UDP  192.168.1.115:5005
+    Alarmas     TCP  192.168.1.115:5006
+    Panel web   HTTP http://192.168.1.115:8080/
+
+  Comando para el sensor (desde la carpeta sensor_client):
+    python3 sensor.py --tipo temperatura --host 192.168.1.115
 ```
 Opciones: `--udp-port`, `--tcp-port`, `--http-port`, `--host` y `--debug` (muestra también las peticiones HTTP).
 
 ### 2. Sensor (en el mismo equipo o en otro de la misma red)
+`--host` debe ser **la IP que mostró el servidor al arrancar**. Si el sensor corre en el mismo equipo que el servidor, también sirve `127.0.0.1`, que es el valor por defecto.
 ```bash
 cd sensor_client
-python sensor.py --tipo temperatura --umbral 30 --host 192.168.1.10
-python sensor.py --tipo humedad --umbral 65 --host 192.168.1.10 --id humedad-01
+python3 sensor.py --tipo temperatura --umbral 30 --host IP_DEL_SERVIDOR
+python3 sensor.py --tipo humedad --umbral 65 --host IP_DEL_SERVIDOR --id humedad-01
 ```
+> **Si la IP es incorrecta**, el sensor sigue imprimiendo `[UDP] seq=...` sin errores, pero el panel se queda en 0. UDP no confirma la entrega, así que el emisor no se entera de que nadie recibe los datos. Las alarmas TCP, en cambio, fallan con `No route to host` o `Connection refused`, porque el handshake no se completa.
 | Opción | Por defecto | Descripción |
 |---|---|---|
 | `--tipo` | `temperatura` | `temperatura` o `humedad` (una variable por sensor) |
@@ -69,7 +75,8 @@ El panel muestra:
 
 - **El celular no abre el panel o el sensor remoto no llega:** el firewall del equipo servidor bloquea los puertos. En Windows, permita Python en redes privadas cuando lo pregunte, o abra 5005/UDP, 5006/TCP y 8080/TCP.
 - **"No se pudo abrir un puerto":** otro programa usa ese puerto. Cámbielo, por ejemplo con `--http-port 8081`, y si cambia los puertos UDP o TCP use los mismos valores en el sensor.
-- **El sensor muestra `Connection refused` en TCP:** el servidor no está en ejecución o la IP o el puerto no coinciden. Las mediciones UDP no muestran error en este caso porque UDP no recibe confirmación.
+- **El panel no muestra mediciones y el sensor da `No route to host` o `Connection refused` en TCP:** el `--host` del sensor no es la IP del servidor, o el servidor no está en ejecución. Use la IP que imprime `server.py` al arrancar. Las mediciones UDP no muestran error en este caso porque UDP no recibe confirmación.
+- **`python: command not found`:** en Linux y macOS use `python3`.
 - **Los datos se pierden al reiniciar el servidor:** se guardan solo en memoria (últimas 500 mediciones y 500 alarmas).
 
 ## Estructura
