@@ -70,11 +70,19 @@ def main():
     print(f"    Alarmas     TCP  {ip}:{args.tcp_port}")
     print(f"    Panel web   HTTP http://{ip}:{args.http_port}/")
     print()
-    print("  Comando para el sensor (desde la carpeta sensor_client):")
+    print("  Comandos para el sensor (desde la carpeta sensor_client):")
     puertos = ""
     if args.udp_port != 5005 or args.tcp_port != 5006:
         puertos = f" --udp-port {args.udp_port} --tcp-port {args.tcp_port}"
+    print("  Variable de Temperatura")
     print(f"    python3 sensor.py --tipo temperatura --host {ip}{puertos}")
+    print("  Variable de Humedad")
+    print(f"    python3 sensor.py --tipo humedad --host {ip}{puertos}")
+    print("  Demo de Temperatura")
+    print(f"    python3 sensor.py --demo --tipo temperatura --host {ip}{puertos}")
+    print("  Demo de Humedad")
+    print(f"    python3 sensor.py --demo --tipo humedad --host {ip}{puertos}")
+    print()
     print("  Ctrl+C para detener")
     print()
 
