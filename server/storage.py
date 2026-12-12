@@ -7,8 +7,11 @@ todas las operaciones se protegen con un Lock.
 
 import copy
 import threading
+import time
 from collections import deque
 from datetime import datetime
+
+VENTANA_DUPLICADO_S = 10
 
 
 def ahora_iso() -> str:
@@ -21,6 +24,7 @@ class DataStore:
         self._mediciones = deque(maxlen=max_mediciones)
         self._alarmas = deque(maxlen=max_alarmas)
         self._sensores = {}
+        self._ultimo_origen = {}  # sensor_id -> (origen UDP, instante)
         self._siguiente_alarma_id = 1
         self._total_mediciones = 0
         self.inicio = ahora_iso()
@@ -59,6 +63,17 @@ class DataStore:
         with self._lock:
             sensor = self._sensor(m["sensor_id"])
             stats = sensor["udp"]
+
+            # Un mismo sensor siempre envía desde el mismo socket UDP. Si el ID
+            # llega desde otro origen mientras el anterior sigue activo, hay dos
+            # clientes usando el mismo --id y sus mediciones se mezclarían.
+            ahora = time.monotonic()
+            previo = self._ultimo_origen.get(m["sensor_id"])
+            id_duplicado = (
+                previo is not None and previo[0] != origen
+                and ahora - previo[1] < VENTANA_DUPLICADO_S
+            )
+            self._ultimo_origen[m["sensor_id"]] = (origen, ahora)
             seq = m["seq"]
             ultimo = stats["ultimo_seq"]
             en_orden = True
@@ -92,6 +107,8 @@ class DataStore:
                 "origen": origen,
                 "en_orden": en_orden,
             }
+            if id_duplicado:
+                registro["id_duplicado_con"] = previo[0]
             self._mediciones.append(registro)
 
             if en_orden:

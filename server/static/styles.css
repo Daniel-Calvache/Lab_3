@@ -102,6 +102,8 @@ h2 { font-size: 1.05rem; margin: 0 0 12px; }
   white-space: nowrap;
 }
 .en-alarma .estado { background: var(--alarma); }
+.sensor.inactivo { border-left-color: #a0a7b4; opacity: 0.65; }
+.inactivo .estado { background: #a0a7b4; }
 
 .valor {
   font-size: 2.6rem;

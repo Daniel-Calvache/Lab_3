@@ -8,6 +8,7 @@ con recvfrom(), que entrega los datos y el socket de origen (IP, puerto).
 import logging
 import socket
 import threading
+import time
 
 from protocolo import MensajeInvalido, decodificar, validar_medicion
 
@@ -23,6 +24,7 @@ class UDPReceiver(threading.Thread):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.bind((host, puerto))
         self.direccion = self.sock.getsockname()
+        self._ultimo_aviso = {}  # sensor_id -> instante del último aviso de ID duplicado
 
     def run(self):
         log.info("Escuchando datagramas en %s:%d/udp", *self.direccion)
@@ -39,6 +41,15 @@ class UDPReceiver(threading.Thread):
                 continue
 
             registro = self.store.registrar_medicion(medicion, origen)
+            ahora = time.monotonic()
+            if ("id_duplicado_con" in registro
+                    and ahora - self._ultimo_aviso.get(registro["sensor_id"], -1e9) > 10):
+                self._ultimo_aviso[registro["sensor_id"]] = ahora
+                log.warning(
+                    "ID '%s' recibido desde %s y %s: hay dos sensores con el mismo --id "
+                    "y sus mediciones se mezclan. Use un --id distinto en cada uno.",
+                    registro["sensor_id"], registro["id_duplicado_con"], origen,
+                )
             log.info(
                 "%s -> puerto %d  seq=%d  %s=%s %s  (%d bytes)%s",
                 origen, self.direccion[1], registro["seq"], registro["tipo"],

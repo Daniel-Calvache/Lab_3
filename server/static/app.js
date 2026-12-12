@@ -31,21 +31,27 @@ async function obtener(ruta) {
 }
 
 // --------------------------------------------------------------- sensores
-function pintarSensores(sensores) {
+const INACTIVO_S = 15; // sin mediciones durante este tiempo = sensor detenido
+
+function pintarSensores(sensores, horaServidor) {
   const cont = $("sensores");
   if (!sensores.length) {
     cont.innerHTML = '<p class="vacio">Esperando datos del sensor por UDP…</p>';
     return;
   }
+  const ahora = new Date(horaServidor);
   cont.innerHTML = sensores.map((s) => {
     const alarma = s.estado_alarma === "ALARMA";
+    const inactivo = !s.ultima_medicion || (ahora - new Date(s.ultima_medicion)) / 1000 > INACTIVO_S;
     const udp = s.udp;
     const valor = s.ultimo_valor ?? "–";
+    const clase = inactivo ? "inactivo" : alarma ? "en-alarma" : "";
+    const etiqueta = inactivo ? "SIN DATOS" : alarma ? "ALARMA" : "NORMAL";
     return `
-      <article class="sensor ${alarma ? "en-alarma" : ""}">
+      <article class="sensor ${clase}">
         <div class="sensor-cabecera">
           <h3>${escapar(s.sensor_id)}</h3>
-          <span class="estado">${alarma ? "ALARMA" : "NORMAL"}</span>
+          <span class="estado">${etiqueta}</span>
         </div>
         <div class="valor">${escapar(valor)} <small>${escapar(s.unidad ?? "")}</small></div>
         <dl class="detalles">
@@ -193,7 +199,7 @@ async function actualizar() {
     $("total-mediciones").textContent = estado.servidor.total_mediciones;
     $("total-alarmas").textContent = estado.servidor.total_alarmas;
     $("inicio").textContent = fechaHora(estado.servidor.inicio);
-    pintarSensores(estado.sensores);
+    pintarSensores(estado.sensores, estado.servidor.hora);
     pintarMediciones(mediciones);
     pintarAlarmas(alarmas);
     ultimasMediciones = mediciones;

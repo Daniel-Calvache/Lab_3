@@ -49,10 +49,13 @@ python3 sensor.py --tipo humedad --umbral 65 --host IP_DEL_SERVIDOR --id humedad
 | `--intervalo` | 2 | Segundos entre mediciones |
 | `--host` | 127.0.0.1 | IP del servidor |
 | `--udp-port` / `--tcp-port` | 5005 / 5006 | Puertos del servidor |
-| `--id` | automático | Identificador del sensor |
+| `--id` | `tipo-equipo-PID` | Identificador del sensor. Debe ser único. |
 | `--cantidad` | 0 (infinito) | Número de mediciones a enviar |
 
-Se pueden ejecutar varios sensores a la vez con distinto `--id`. El panel muestra una tarjeta por sensor.
+Se pueden ejecutar varios sensores a la vez, incluso de la misma variable y en el mismo equipo. Cada uno aparece en su propia tarjeta, con sus propias mediciones y gráfica (se elige en el selector de "Últimas mediciones"):
+- Sin `--id`, cada ejecución recibe un ID único, por ejemplo `hume-pop-os-48213`. El número final es el PID del proceso.
+- Con `--id`, cada sensor debe usar un valor distinto. Si dos sensores usan el mismo `--id`, el servidor muestra un aviso en la terminal, porque sus mediciones se mezclarían.
+- Un sensor que lleva más de 15 s sin enviar datos aparece en gris con la etiqueta **SIN DATOS**.
 
 ### Modo demo (para la sustentación)
 Con `--demo` el sensor no usa valores aleatorios. Sigue una secuencia fija que se repite, calculada a partir del umbral:

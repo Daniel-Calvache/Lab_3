@@ -17,6 +17,7 @@ Uso:
 
 import argparse
 import json
+import os
 import random
 import socket
 import sys
@@ -139,7 +140,8 @@ def main():
     parser.add_argument("--host", default="127.0.0.1", help="IP del servidor")
     parser.add_argument("--udp-port", type=int, default=5005)
     parser.add_argument("--tcp-port", type=int, default=5006)
-    parser.add_argument("--id", dest="sensor_id", help="Identificador del sensor")
+    parser.add_argument("--id", dest="sensor_id",
+                        help="Identificador del sensor (debe ser único; por defecto tipo-equipo-PID)")
     parser.add_argument("--cantidad", type=int, default=0, help="Número de mediciones (0 = infinito)")
     demo = parser.add_argument_group("modo demo (secuencia fija para la sustentación)")
     demo.add_argument("--demo", action="store_true",
@@ -157,7 +159,10 @@ def main():
 
     cfg = CONFIG_TIPOS[args.tipo]
     umbral = args.umbral if args.umbral is not None else cfg["umbral"]
-    sensor_id = args.sensor_id or f"{args.tipo[:4]}-{socket.gethostname()}"[:64]
+    # ID por defecto: variable + equipo + PID. El PID distingue a dos sensores
+    # ejecutados en el mismo equipo, para que el servidor no mezcle sus mediciones.
+    equipo = socket.gethostname().split(".")[0][:40]
+    sensor_id = (args.sensor_id or f"{args.tipo[:4]}-{equipo}-{os.getpid()}")[:64]
     if args.demo:
         sensor = SensorDemo(args.tipo, umbral, args.normales, args.sobre)
     else:
