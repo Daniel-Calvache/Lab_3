@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Documentación de la aplicación IoT – Lab 3</title>
+<style>
+  @page { size: A4; margin: 20mm 18mm 20mm 18mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Noto Sans", "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 10.5pt; line-height: 1.5; color: #1d2433; margin: 0;
+  }
+  h1 { font-size: 19pt; color: #13294b; border-bottom: 3px solid #1f5fbf; padding-bottom: 4px;
+       margin: 0 0 14px; break-before: page; }
+  h2 { font-size: 13.5pt; color: #13294b; margin: 20px 0 8px; break-after: avoid; }
+  h3 { font-size: 11.5pt; color: #1f5fbf; margin: 16px 0 6px; break-after: avoid; }
+  p { margin: 0 0 8px; text-align: justify; }
+  ul, ol { margin: 0 0 8px; padding-left: 22px; }
+  li { margin-bottom: 3px; }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", Consolas, monospace; font-size: 9pt;
+         background: #eef2f8; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: "Noto Sans Mono", "DejaVu Sans Mono", Consolas, monospace; font-size: 8.4pt;
+        line-height: 1.4; background: #f4f6fa; border: 1px solid #dde3ec; border-left: 4px solid #1f5fbf;
+        padding: 8px 10px; margin: 6px 0 12px; white-space: pre-wrap; break-inside: avoid; }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre.terminal { background: #1d2433; color: #e6edf6; border-left-color: #1f9d55; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 9.5pt; break-inside: avoid; }
+  th, td { border: 1px solid #d5dbe5; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #13294b; color: #fff; font-weight: 600; }
+  tr:nth-child(even) td { background: #f6f8fb; }
+  .nota { background: #fff8e6; border: 1px solid #f0d78c; border-left: 4px solid #e0a800;
+          padding: 8px 10px; margin: 8px 0 12px; break-inside: avoid; }
+  .clave { background: #e9f6ee; border: 1px solid #b9e2c7; border-left: 4px solid #1f9d55;
+           padding: 8px 10px; margin: 8px 0 12px; break-inside: avoid; }
+  figure { margin: 10px 0 14px; text-align: center; break-inside: avoid; }
+  figcaption { font-size: 9pt; color: #5b6476; margin-top: 4px; }
+  figure img { border: 1px solid #d5dbe5; }
+  .dos-col { display: flex; gap: 14px; align-items: flex-start; }
+  .dos-col > * { flex: 1; }
+  .archivo { font-family: "Noto Sans Mono", Consolas, monospace; font-size: 10pt; color: #fff;
+             background: #1f5fbf; padding: 2px 8px; border-radius: 4px; }
+
+  /* Portada */
+  .portada { height: 245mm; display: flex; flex-direction: column; justify-content: center;
+             text-align: center; }
+  .portada .curso { font-size: 12pt; color: #5b6476; letter-spacing: 1px; text-transform: uppercase; }
+  .portada h1.titulo { break-before: auto; border: none; font-size: 26pt; margin: 18px 0 8px; }
+  .portada .sub { font-size: 14pt; color: #1f5fbf; margin-bottom: 40px; }
+  .portada .protocolos { display: flex; justify-content: center; gap: 14px; margin: 10px 0 50px; }
+  .portada .protocolos div { border: 2px solid #1f5fbf; border-radius: 8px; padding: 10px 18px;
+                             font-weight: 700; color: #13294b; min-width: 120px; }
+  .portada .protocolos small { display: block; font-weight: 400; color: #5b6476; font-size: 9pt; }
+  .portada .datos { font-size: 11pt; color: #3a4252; line-height: 1.8; }
+
+  .indice ol { list-style: none; padding-left: 0; }
+  .indice > ol > li { font-weight: 600; margin-top: 8px; }
+  .indice ol ol { padding-left: 18px; font-weight: 400; }
+  .indice li { margin-bottom: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ PORTADA -->
+<section class="portada">
+  <div class="curso">Redes de Comunicaciones · Laboratorio 3</div>
+  <h1 class="titulo">Aplicación IoT cliente-servidor</h1>
+  <div class="sub">Funcionamiento, conceptos de red y explicación del código</div>
+  <div class="protocolos">
+    <div>UDP<small>Mediciones · puerto 5005</small></div>
+    <div>TCP<small>Alarmas · puerto 5006</small></div>
+    <div>HTTP<small>Panel web · puerto 8080</small></div>
+  </div>
+  <div class="datos">
+    Repositorio: github.com/Daniel-Calvache/Lab_3<br>
+    Lenguaje: Python 3 (librería estándar) · HTML, CSS y JavaScript<br>
+    Diciembre de 2026
+  </div>
+</section>
+
+<!-- ============================================================ ÍNDICE -->
+<section class="indice">
+  <h1>Contenido</h1>
+  <ol>
+    <li>1. Descripción general
+      <ol>
+        <li>1.1 Objetivo</li>
+        <li>1.2 Componentes del sistema</li>
+        <li>1.3 Diagrama de arquitectura</li>
+      </ol>
+    </li>
+    <li>2. Funcionamiento de la aplicación
+      <ol>
+        <li>2.1 Ciclo de una medición (UDP)</li>
+        <li>2.2 Ciclo de una alarma (TCP)</li>
+        <li>2.3 Consulta desde el navegador (HTTP)</li>
+        <li>2.4 Cómo ejecutar la aplicación</li>
+        <li>2.5 Modo demo para la sustentación</li>
+        <li>2.6 El panel web</li>
+      </ol>
+    </li>
+    <li>3. Conceptos de redes utilizados
+      <ol>
+        <li>3.1 La capa de transporte</li>
+        <li>3.2 Números de puerto</li>
+        <li>3.3 Sockets y pares de sockets</li>
+        <li>3.4 UDP</li>
+        <li>3.5 TCP</li>
+        <li>3.6 Comparación y elección del protocolo</li>
+        <li>3.7 HTTP</li>
+        <li>3.8 Cómo se aplica cada concepto en la aplicación</li>
+      </ol>
+    </li>
+    <li>4. Explicación del código
+      <ol>
+        <li>4.1 Estructura del proyecto</li>
+        <li>4.2 protocolo.py</li>
+        <li>4.3 storage.py</li>
+        <li>4.4 udp_receiver.py</li>
+        <li>4.5 tcp_receiver.py</li>
+        <li>4.6 http_server.py</li>
+        <li>4.7 server.py</li>
+        <li>4.8 sensor.py</li>
+        <li>4.9 Panel web: index.html, styles.css y app.js</li>
+      </ol>
+    </li>
+    <li>5. Verificación con Wireshark y netstat</li>
+    <li>6. Problemas encontrados y soluciones</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 1 -->
+<h1>1. Descripción general</h1>
+
+<h2>1.1 Objetivo</h2>
+<p>La aplicación simula un sistema IoT que mide una variable ambiental (temperatura o humedad), la transmite a un servidor central y permite consultarla desde un navegador. Cada tipo de comunicación usa un protocolo distinto, elegido según lo que necesita esa comunicación:</p>
+<table>
+  <tr><th>Comunicación</th><th>Protocolo</th><th>Puerto del servidor</th><th>Función</th></tr>
+  <tr><td>Sensor a servidor</td><td>UDP</td><td>5005</td><td>Envío periódico de mediciones</td></tr>
+  <tr><td>Sensor a servidor</td><td>TCP</td><td>5006</td><td>Notificación de alarmas</td></tr>
+  <tr><td>Navegador a servidor</td><td>HTTP (sobre TCP)</td><td>8080</td><td>Consulta de mediciones y alarmas</td></tr>
+</table>
+
+<h2>1.2 Componentes del sistema</h2>
+<table>
+  <tr><th style="width:22%">Componente</th><th style="width:28%">Archivos</th><th>Qué hace</th></tr>
+  <tr><td><b>Cliente 1</b><br>Sensor IoT simulado</td><td><code>sensor_client/sensor.py</code></td>
+      <td>Genera valores de temperatura o humedad. Envía cada medición por UDP. Cuando el valor cruza el umbral, abre una conexión TCP y notifica la alarma.</td></tr>
+  <tr><td><b>Servidor</b></td><td><code>server/*.py</code></td>
+      <td>Ejecuta tres servicios a la vez, cada uno en su propio hilo: el receptor UDP, el receptor TCP y el servidor HTTP. Guarda las mediciones, las alarmas y el estado de cada sensor.</td></tr>
+  <tr><td><b>Cliente 2</b><br>Panel web</td><td><code>server/static/</code></td>
+      <td>Página que se abre en el navegador de un PC, una tablet o un celular. Consulta al servidor cada 2 segundos y muestra los valores, el umbral, el estado de la alarma, una gráfica y el historial de alarmas.</td></tr>
+</table>
+
+<h2>1.3 Diagrama de arquitectura</h2>
+<figure>
+<svg viewBox="0 0 700 380" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans, Arial, sans-serif">
+  <defs>
+    <marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3a4252"/>
+    </marker>
+  </defs>
+  <!-- Sensor -->
+  <rect x="10" y="40" width="200" height="150" rx="10" fill="#eef4fd" stroke="#1f5fbf" stroke-width="2"/>
+  <text x="110" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="#13294b">Cliente 1</text>
+  <text x="110" y="84" text-anchor="middle" font-size="12" fill="#13294b">Sensor IoT simulado</text>
+  <text x="110" y="102" text-anchor="middle" font-size="11" fill="#5b6476">sensor.py</text>
+  <rect x="30" y="114" width="160" height="28" rx="5" fill="#fff" stroke="#9db6e0"/>
+  <text x="110" y="132" text-anchor="middle" font-size="11">Generador de valores</text>
+  <rect x="30" y="150" width="160" height="28" rx="5" fill="#fff" stroke="#9db6e0"/>
+  <text x="110" y="168" text-anchor="middle" font-size="11">Comparación con el umbral</text>
+
+  <!-- Servidor -->
+  <rect x="420" y="20" width="270" height="250" rx="10" fill="#f4f6fa" stroke="#13294b" stroke-width="2"/>
+  <text x="555" y="44" text-anchor="middle" font-size="14" font-weight="700" fill="#13294b">Servidor (server.py)</text>
+  <rect x="440" y="58" width="110" height="40" rx="6" fill="#fff" stroke="#1f5fbf"/>
+  <text x="495" y="75" text-anchor="middle" font-size="11" font-weight="700">Receptor UDP</text>
+  <text x="495" y="90" text-anchor="middle" font-size="10" fill="#5b6476">hilo · 5005/udp</text>
+  <rect x="440" y="118" width="110" height="40" rx="6" fill="#fff" stroke="#d64545"/>
+  <text x="495" y="135" text-anchor="middle" font-size="11" font-weight="700">Receptor TCP</text>
+  <text x="495" y="150" text-anchor="middle" font-size="10" fill="#5b6476">hilo · 5006/tcp</text>
+  <rect x="440" y="208" width="110" height="40" rx="6" fill="#fff" stroke="#1f9d55"/>
+  <text x="495" y="225" text-anchor="middle" font-size="11" font-weight="700">Servidor HTTP</text>
+  <text x="495" y="240" text-anchor="middle" font-size="10" fill="#5b6476">hilo · 8080/tcp</text>
+  <rect x="575" y="88" width="100" height="110" rx="6" fill="#fff" stroke="#3a4252"/>
+  <text x="625" y="118" text-anchor="middle" font-size="11" font-weight="700">DataStore</text>
+  <text x="625" y="136" text-anchor="middle" font-size="10" fill="#5b6476">mediciones</text>
+  <text x="625" y="151" text-anchor="middle" font-size="10" fill="#5b6476">alarmas</text>
+  <text x="625" y="166" text-anchor="middle" font-size="10" fill="#5b6476">estado</text>
+  <text x="625" y="184" text-anchor="middle" font-size="9" fill="#5b6476">(protegido con Lock)</text>
+  <line x1="550" y1="78" x2="573" y2="105" stroke="#3a4252" marker-end="url(#fl)"/>
+  <line x1="550" y1="138" x2="573" y2="140" stroke="#3a4252" marker-end="url(#fl)"/>
+  <line x1="575" y1="185" x2="552" y2="220" stroke="#3a4252" marker-end="url(#fl)"/>
+
+  <!-- Flechas sensor -> servidor -->
+  <line x1="210" y1="78" x2="438" y2="78" stroke="#1f5fbf" stroke-width="2.5" marker-end="url(#fl)"/>
+  <text x="324" y="66" text-anchor="middle" font-size="11" font-weight="700" fill="#1f5fbf">UDP · datagrama JSON cada N s</text>
+  <text x="324" y="94" text-anchor="middle" font-size="10" fill="#5b6476">sin conexión · sin confirmación</text>
+  <line x1="210" y1="138" x2="438" y2="138" stroke="#d64545" stroke-width="2.5" marker-start="url(#fl)" marker-end="url(#fl)"/>
+  <text x="324" y="126" text-anchor="middle" font-size="11" font-weight="700" fill="#d64545">TCP · ALARMA / NORMALIZADA</text>
+  <text x="324" y="154" text-anchor="middle" font-size="10" fill="#5b6476">handshake · datos · ACK · cierre</text>
+
+  <!-- Navegador -->
+  <rect x="10" y="250" width="200" height="110" rx="10" fill="#eef8f1" stroke="#1f9d55" stroke-width="2"/>
+  <text x="110" y="276" text-anchor="middle" font-size="14" font-weight="700" fill="#13294b">Cliente 2</text>
+  <text x="110" y="294" text-anchor="middle" font-size="12" fill="#13294b">Navegador web</text>
+  <text x="110" y="318" text-anchor="middle" font-size="11" fill="#5b6476">PC · tablet · celular</text>
+  <text x="110" y="336" text-anchor="middle" font-size="11" fill="#5b6476">index.html · app.js</text>
+  <path d="M210,305 L330,305 L330,228 L438,228" fill="none" stroke="#1f9d55" stroke-width="2.5" marker-start="url(#fl)" marker-end="url(#fl)"/>
+  <text x="270" y="296" text-anchor="middle" font-size="11" font-weight="700" fill="#1f9d55">HTTP GET</text>
+  <text x="380" y="220" text-anchor="middle" font-size="10" fill="#5b6476">/ y /api/*</text>
+  <text x="270" y="322" text-anchor="middle" font-size="10" fill="#5b6476">cada 2 s</text>
+</svg>
+<figcaption>Figura 1. Componentes, conexiones y protocolos de la aplicación.</figcaption>
+</figure>
+
+<p>Los tres servicios del servidor comparten un mismo objeto <code>DataStore</code>. El receptor UDP y el receptor TCP escriben en él, y el servidor HTTP lo lee para responder al navegador. Como los tres hilos acceden a la vez, el <code>DataStore</code> usa un candado (<code>threading.Lock</code>) para que una lectura nunca vea los datos a medio escribir.</p>
+
+<!-- ============================================================ 2 -->
+<h1>2. Funcionamiento de la aplicación</h1>
+
+<h2>2.1 Ciclo de una medición (UDP)</h2>
+<ol>
+  <li>Cada <code>--intervalo</code> segundos (2 por defecto), el sensor genera un valor nuevo.</li>
+  <li>Arma un mensaje JSON con el número de secuencia, el ID del sensor, la variable, el valor, la unidad, el umbral y la hora:
+<pre><code>{"seq": 13, "sensor_id": "temp-lab-01", "tipo": "temperatura", "valor": 31.5,
+ "unidad": "°C", "umbral": 30.0, "timestamp": "2026-12-14T19:35:06"}</code></pre></li>
+  <li>Lo envía en un único datagrama UDP al puerto 5005 del servidor con <code>sendto()</code>. No espera respuesta.</li>
+  <li>El receptor UDP del servidor recibe el datagrama con <code>recvfrom()</code>, que también le dice desde qué IP y puerto llegó. Valida el JSON y lo guarda.</li>
+  <li>El servidor compara el <code>seq</code> recibido con el anterior de ese sensor para detectar datagramas perdidos o desordenados.</li>
+</ol>
+
+<h2>2.2 Ciclo de una alarma (TCP)</h2>
+<p>El sensor recuerda si está en estado normal o de alarma. Solo notifica cuando <b>cambia</b> de estado, no en cada medición que esté por encima del umbral:</p>
+<ul>
+  <li>Si el valor pasa a ser <b>mayor</b> que el umbral estando en estado normal, envía el evento <code>ALARMA</code>.</li>
+  <li>Si el valor vuelve a ser <b>menor o igual</b> al umbral estando en alarma, envía el evento <code>NORMALIZADA</code>.</li>
+</ul>
+<p>Para cada evento el sensor abre una conexión TCP nueva al puerto 5006:</p>
+<ol>
+  <li><b>Establecimiento:</b> <code>socket.create_connection()</code> hace que el sistema operativo realice el handshake de tres vías (SYN, SYN-ACK, ACK).</li>
+  <li><b>Envío:</b> el sensor manda el JSON de la medición con el campo <code>"evento"</code> agregado, terminado en un salto de línea <code>\n</code>.</li>
+  <li><b>Confirmación:</b> el servidor guarda la alarma y responde <code>{"status": "ACK", "alarma_id": N}</code>.</li>
+  <li><b>Cierre:</b> el sensor cierra la conexión (FIN) y el servidor cierra su lado. Así se completa la finalización en cuatro pasos.</li>
+  <li><b>Reintentos:</b> si la conexión falla, el sensor lo intenta hasta 3 veces con un segundo de espera entre intentos.</li>
+</ol>
+<p>Salida real de una prueba, en la terminal del sensor y en la del servidor:</p>
+<pre class="terminal">[UDP] seq=13      31.50 °C  puerto 39737 -> 127.0.0.1:5005  (146 bytes)  [ALARMA]  <-- SOBRE EL UMBRAL
+  ¡ALARMA! 31.5 °C supera el umbral 30.0
+  [TCP] ALARMA confirmada por el servidor (alarma #2)  127.0.0.1:50124 -> 127.0.0.1:5006</pre>
+<pre class="terminal">19:35:06 [TCP] Conexión establecida  127.0.0.1:50116 &lt;-&gt; 127.0.0.1:5006
+19:35:06 [TCP] ALARMA #1 de hume-lab-02: humedad=68.0 % (umbral 65.0)
+19:35:06 [TCP] Conexión cerrada      127.0.0.1:50116 &lt;-&gt; 127.0.0.1:5006</pre>
+
+<h2>2.3 Consulta desde el navegador (HTTP)</h2>
+<p>Al abrir <code>http://IP_DEL_SERVIDOR:8080/</code>, el navegador descarga la página (<code>index.html</code>), la hoja de estilos y el script <code>app.js</code>. A partir de ahí el script pide los datos al servidor cada 2 segundos mediante tres rutas de la API, que responden en JSON:</p>
+<table>
+  <tr><th style="width:38%">Ruta</th><th>Respuesta</th></tr>
+  <tr><td><code>GET /api/estado</code></td><td>Totales del servidor y estado de cada sensor: último valor, umbral, estado de alarma y estadísticas UDP.</td></tr>
+  <tr><td><code>GET /api/mediciones?n=60&amp;sensor_id=...</code></td><td>Las últimas <i>n</i> mediciones de un sensor (máximo 500).</td></tr>
+  <tr><td><code>GET /api/alarmas?n=100</code></td><td>El historial de alarmas, la más reciente primero.</td></tr>
+</table>
+<p>El panel no necesita recargar la página: solo vuelve a pedir los datos y redibuja las tarjetas, la gráfica y las tablas.</p>
+
+<h2>2.4 Cómo ejecutar la aplicación</h2>
+<p>Solo se necesita Python 3.10 o superior, sin instalar librerías. En Linux y macOS el comando es <code>python3</code>; en Windows suele ser <code>python</code> o <code>py</code>.</p>
+<pre class="terminal"># Terminal 1: servidor
+cd server
+python3 server.py
+
+# Terminal 2: sensor (usar la IP que imprime el servidor)
+cd sensor_client
+python3 sensor.py --tipo temperatura --umbral 30 --host 192.168.1.115</pre>
+<p>Al arrancar, el servidor muestra su IP y los comandos listos para copiar:</p>
+<pre class="terminal">  Servidor IoT en ejecución
+    Mediciones  UDP  192.168.1.115:5005
+    Alarmas     TCP  192.168.1.115:5006
+    Panel web   HTTP http://192.168.1.115:8080/
+
+  Comandos para el sensor (desde la carpeta sensor_client):
+  Variable de Temperatura
+    python3 sensor.py --tipo temperatura --host 192.168.1.115
+  Variable de Humedad
+    python3 sensor.py --tipo humedad --host 192.168.1.115
+  Demo de Temperatura
+    python3 sensor.py --demo --tipo temperatura --host 192.168.1.115
+  Demo de Humedad
+    python3 sensor.py --demo --tipo humedad --host 192.168.1.115</pre>
+<table>
+  <tr><th style="width:24%">Opción del sensor</th><th style="width:22%">Por defecto</th><th>Descripción</th></tr>
+  <tr><td><code>--tipo</code></td><td>temperatura</td><td><code>temperatura</code> o <code>humedad</code>. Cada sensor mide una sola variable.</td></tr>
+  <tr><td><code>--umbral</code></td><td>30 °C / 65 %</td><td>Valor a partir del cual se genera la alarma.</td></tr>
+  <tr><td><code>--intervalo</code></td><td>2</td><td>Segundos entre mediciones.</td></tr>
+  <tr><td><code>--host</code></td><td>127.0.0.1</td><td>IP del servidor.</td></tr>
+  <tr><td><code>--udp-port</code> / <code>--tcp-port</code></td><td>5005 / 5006</td><td>Puertos del servidor.</td></tr>
+  <tr><td><code>--id</code></td><td>tipo-equipo-PID</td><td>Identificador del sensor. Debe ser único.</td></tr>
+  <tr><td><code>--cantidad</code></td><td>0 (sin límite)</td><td>Número de mediciones a enviar.</td></tr>
+  <tr><td><code>--demo</code></td><td>desactivado</td><td>Usa la secuencia fija de la sección 2.5.</td></tr>
+</table>
+<p>Se pueden ejecutar varios sensores a la vez, incluso de la misma variable y en el mismo equipo. Cada uno aparece por separado en el panel.</p>
+
+<h2>2.5 Modo demo para la sustentación</h2>
+<p>En el modo normal los valores son aleatorios, así que no se sabe cuándo habrá una alarma. Con <code>--demo</code> el sensor sigue una secuencia fija que se repite cada 19 mediciones y que se calcula a partir del umbral:</p>
+<table>
+  <tr><th>Mediciones</th><th>Fase</th><th>Temperatura (umbral 30 °C)</th><th>Humedad (umbral 65 %)</th><th>Evento TCP</th></tr>
+  <tr><td>1 a 10</td><td>NORMAL</td><td>alrededor de 25 °C</td><td>alrededor de 55 %</td><td>–</td></tr>
+  <tr><td>11 a 12</td><td>SUBIDA</td><td>27.5 y 29 °C</td><td>60 y 63 %</td><td>–</td></tr>
+  <tr><td><b>13</b></td><td>ALARMA</td><td>31.5 °C</td><td>68 %</td><td><b>ALARMA</b></td></tr>
+  <tr><td>14 a 17</td><td>ALARMA</td><td>32.75, 34, 32.75, 31.5 °C</td><td>70.5, 73, 70.5, 68 %</td><td>–</td></tr>
+  <tr><td><b>18</b></td><td>BAJADA</td><td>28.5 °C</td><td>62 %</td><td><b>NORMALIZADA</b></td></tr>
+  <tr><td>19</td><td>BAJADA</td><td>26.5 °C</td><td>58 %</td><td>–</td></tr>
+</table>
+<p>Con el intervalo de 2 s, la primera alarma llega a los 26 segundos y luego se repite en las mediciones 32, 51, 70, etc. Las opciones <code>--normales</code> y <code>--sobre</code> cambian la duración de las fases; por ejemplo, <code>--normales 5 --sobre 3</code> adelanta la alarma a la medición 8.</p>
+
+<h2>2.6 El panel web</h2>
+<p>Las capturas siguientes se tomaron con datos reales de una prueba local con dos sensores en modo demo (por eso las direcciones son <code>127.0.0.1</code>). Se muestran:</p>
+<ul>
+  <li>Los totales del servidor: mediciones recibidas, alarmas registradas y hora de arranque.</li>
+  <li>Una tarjeta por sensor con el valor actual, la variable, el umbral, el estado (NORMAL, ALARMA o SIN DATOS si lleva más de 15 s sin enviar), las estadísticas UDP y el socket de origen.</li>
+  <li>La gráfica de las últimas 60 mediciones del sensor elegido, con la línea del umbral y los puntos por encima marcados en rojo.</li>
+  <li>La tabla de mediciones y el historial de alarmas con el par de sockets de cada conexión TCP.</li>
+</ul>
+<figure>
+  <img src="img/panel_pc.png" style="width:84%">
+  <figcaption>Figura 2. Panel web en un computador (1280 px de ancho).</figcaption>
+</figure>
+<figure>
+  <img src="img/panel_movil.png" style="height:205mm">
+  <figcaption>Figura 3. El mismo panel en un celular (393 px de ancho, como un Redmi 13). Las tablas anchas se desplazan horizontalmente dentro de su recuadro.</figcaption>
+</figure>
+
+<!-- ============================================================ 3 -->
+<h1>3. Conceptos de redes utilizados</h1>
+
+<h2>3.1 La capa de transporte</h2>
+<p>La capa de transporte se encarga de la comunicación lógica entre <b>aplicaciones</b> que se ejecutan en hosts distintos. Es el enlace entre la capa de aplicación (en este caso, el sensor, el servidor y el navegador) y las capas inferiores, que mueven los paquetes por la red. IP lleva los paquetes de un host a otro, pero no especifica cómo se entregan a cada aplicación ni si llegan completos; eso lo definen los protocolos de transporte TCP y UDP.</p>
+<p>Sus tareas principales son:</p>
+<ul>
+  <li>Seguir cada conversación por separado.</li>
+  <li>Dividir los datos en segmentos y volver a armarlos en el destino.</li>
+  <li>Agregar la información de encabezado (puertos, secuencia, etc.).</li>
+  <li>Identificar, separar y administrar varias conversaciones a la vez (<b>multiplexación</b>).</li>
+</ul>
+<p>En la aplicación hay tres conversaciones intercaladas en la misma red y el mismo servidor: mediciones, alarmas y consultas web. La capa de transporte las separa por protocolo y número de puerto.</p>
+
+<h2>3.2 Números de puerto</h2>
+<p>Un número de puerto identifica a una aplicación dentro de un host. El puerto de origen corresponde a la aplicación que envía y el puerto de destino a la aplicación que recibe. Hay tres rangos:</p>
+<table>
+  <tr><th>Grupo</th><th>Rango</th><th>Uso</th><th>En la aplicación</th></tr>
+  <tr><td>Bien conocidos</td><td>0 – 1023</td><td>Servicios comunes: HTTP 80, HTTPS 443, DNS 53, SSH 22.</td><td>No se usan. En Linux abrirlos requiere permisos de administrador.</td></tr>
+  <tr><td>Registrados</td><td>1024 – 49151</td><td>Aplicaciones específicas que el usuario instala.</td><td>Los tres puertos del servidor: 5005, 5006 y 8080.</td></tr>
+  <tr><td>Dinámicos o efímeros</td><td>49152 – 65535</td><td>El sistema operativo los asigna al cliente cuando inicia una comunicación.</td><td>El puerto de origen del sensor y del navegador.</td></tr>
+</table>
+<p>Un servidor no puede tener dos servicios en el mismo puerto dentro del mismo protocolo de transporte. Cuando una aplicación queda asociada a un puerto se dice que el puerto está <b>abierto</b>: la capa de transporte acepta los segmentos dirigidos a él y se los entrega a esa aplicación. Si se intenta abrir un puerto ya ocupado, <code>server.py</code> muestra un mensaje que sugiere cambiarlo con <code>--udp-port</code>, <code>--tcp-port</code> o <code>--http-port</code>.</p>
+<div class="nota">En Linux el rango efímero real suele ser 32768 – 60999, por eso en las pruebas aparecen puertos de origen como 39737 o 42032. El rango 49152 – 65535 es el que recomienda IANA.</div>
+
+<h2>3.3 Sockets y pares de sockets</h2>
+<p>Un <b>socket</b> es la combinación de una dirección IP y un número de puerto, por ejemplo <code>192.168.1.115:5006</code>. Un <b>par de sockets</b> (socket de origen y socket de destino) identifica una conversación de forma única. Gracias a esto, un mismo proceso servidor puede atender varias conexiones a la vez en un solo puerto: todas llegan a <code>:5006</code>, pero cada una tiene un socket de origen distinto.</p>
+<p>En Python, la palabra <i>socket</i> también nombra al objeto que el programa usa para comunicarse: <code>socket.socket(AF_INET, SOCK_DGRAM)</code> crea un socket UDP y <code>socket.socket(AF_INET, SOCK_STREAM)</code> crea uno TCP. <code>AF_INET</code> indica que se usan direcciones IPv4.</p>
+<p>El historial de alarmas del panel muestra el par de sockets de cada conexión, por ejemplo <code>127.0.0.1:50116 -&gt; 127.0.0.1:5006</code>. Como cada alarma abre una conexión nueva, el puerto de origen cambia en cada una.</p>
+
+<h2>3.4 UDP: Protocolo de Datagramas de Usuario</h2>
+<p>UDP ofrece lo mínimo para entregar datos entre aplicaciones, con muy poca sobrecarga. Sus características son:</p>
+<ul>
+  <li><b>Sin conexión:</b> no hay establecimiento de sesión antes de enviar.</li>
+  <li><b>Entrega de mejor esfuerzo:</b> no hay confirmación de que los datos llegaron.</li>
+  <li><b>No reenvía</b> los datagramas perdidos.</li>
+  <li><b>No reordena:</b> entrega los datos en el orden en que llegan.</li>
+  <li><b>Sin control de flujo:</b> el emisor no sabe si el receptor tiene recursos disponibles.</li>
+</ul>
+<h3>Encabezado UDP (8 bytes)</h3>
+<table>
+  <tr><th style="width:28%">Campo</th><th style="width:12%">Bits</th><th>Descripción</th></tr>
+  <tr><td>Puerto de origen</td><td>16</td><td>Aplicación que envía (puerto efímero del sensor).</td></tr>
+  <tr><td>Puerto de destino</td><td>16</td><td>Aplicación que recibe (5005).</td></tr>
+  <tr><td>Longitud</td><td>16</td><td>Longitud del datagrama: encabezado más datos.</td></tr>
+  <tr><td>Suma de comprobación</td><td>16</td><td>Detección de errores en el encabezado y los datos.</td></tr>
+</table>
+<p>Del lado del cliente, el proceso UDP elige un puerto dinámico de origen y usa el mismo par de puertos en todos los datagramas de la transacción. El sensor hace exactamente esto: crea un solo socket UDP al iniciar y lo reutiliza, por eso todas sus mediciones salen del mismo puerto (39737 en la prueba).</p>
+<p>UDP es adecuado para aplicaciones que toleran perder algún dato pero necesitan poco retraso (VoIP, video en vivo), para solicitudes y respuestas simples (DNS, DHCP) y para aplicaciones que manejan la confiabilidad por sí mismas (SNMP, TFTP). Las mediciones del sensor entran en el tercer grupo, como se explica en la sección 3.8.</p>
+
+<h2>3.5 TCP: Protocolo de Control de Transmisión</h2>
+<p>TCP es orientado a la conexión y con estado: registra qué información se envió y cuál fue confirmada. Sus características son:</p>
+<ul>
+  <li><b>Establece una sesión</b> entre origen y destino antes de enviar datos.</li>
+  <li><b>Entrega confiable:</b> numera los datos, confirma los que recibe y retransmite los que no se confirmaron después de cierto tiempo.</li>
+  <li><b>Entrega en orden:</b> usa números de secuencia para reordenar los segmentos que llegan desordenados.</li>
+  <li><b>Control de flujo:</b> el receptor anuncia su ventana (cuántos bytes puede aceptar) y el emisor ajusta la velocidad. También tiene mecanismos para evitar la congestión.</li>
+</ul>
+<h3>Encabezado TCP (20 bytes sin opciones)</h3>
+<table>
+  <tr><th style="width:28%">Campo</th><th style="width:12%">Bits</th><th>Descripción</th></tr>
+  <tr><td>Puerto de origen / destino</td><td>16 + 16</td><td>Aplicaciones de origen y destino.</td></tr>
+  <tr><td>Número de secuencia</td><td>32</td><td>Posición de los datos, para rearmarlos en orden.</td></tr>
+  <tr><td>Número de acuse de recibo</td><td>32</td><td>Siguiente byte que el receptor espera.</td></tr>
+  <tr><td>Longitud del encabezado</td><td>4</td><td>Tamaño del encabezado TCP.</td></tr>
+  <tr><td>Reservado</td><td>6</td><td>Reservado para uso futuro.</td></tr>
+  <tr><td>Bits de control</td><td>6</td><td>URG, ACK, PSH, RST, SYN y FIN.</td></tr>
+  <tr><td>Tamaño de la ventana</td><td>16</td><td>Bytes que el receptor puede aceptar.</td></tr>
+  <tr><td>Suma de comprobación</td><td>16</td><td>Detección de errores.</td></tr>
+  <tr><td>Urgente</td><td>16</td><td>Indica si hay datos urgentes.</td></tr>
+</table>
+<p>Los bits de control que se ven en una alarma son: <b>SYN</b> (sincroniza los números de secuencia al iniciar), <b>ACK</b> (acuse de recibo), <b>PSH</b> (entrega inmediata de los datos a la aplicación, aparece en el segmento con el JSON), <b>FIN</b> (no hay más datos, se usa al cerrar) y, si hay un error, <b>RST</b> (reinicia la conexión).</p>
+
+<h3>Establecimiento de la conexión: handshake de tres vías</h3>
+<div class="dos-col">
+<figure>
+<svg viewBox="0 0 320 230" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans, Arial, sans-serif" font-size="11">
+  <defs><marker id="f2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3a4252"/></marker></defs>
+  <text x="50" y="18" text-anchor="middle" font-weight="700">Sensor</text>
+  <text x="270" y="18" text-anchor="middle" font-weight="700">Servidor :5006</text>
+  <line x1="50" y1="26" x2="50" y2="220" stroke="#3a4252" stroke-width="2"/>
+  <line x1="270" y1="26" x2="270" y2="220" stroke="#3a4252" stroke-width="2"/>
+  <line x1="52" y1="50" x2="268" y2="80" stroke="#1f9d55" stroke-width="2" marker-end="url(#f2)"/>
+  <text x="160" y="56" text-anchor="middle" fill="#1f9d55" font-weight="700">1. SYN  (SEQ=x)</text>
+  <line x1="268" y1="105" x2="52" y2="135" stroke="#e07b00" stroke-width="2" marker-end="url(#f2)"/>
+  <text x="160" y="111" text-anchor="middle" fill="#e07b00" font-weight="700" font-size="9.5">2. SYN, ACK (SEQ=y, ACK=x+1)</text>
+  <line x1="52" y1="160" x2="268" y2="190" stroke="#1f9d55" stroke-width="2" marker-end="url(#f2)"/>
+  <text x="160" y="166" text-anchor="middle" fill="#1f9d55" font-weight="700">3. ACK  (ACK=y+1)</text>
+  <text x="160" y="214" text-anchor="middle" fill="#5b6476">Conexión establecida</text>
+</svg>
+<figcaption>Figura 4. Establecimiento de la conexión.</figcaption>
+</figure>
+<div>
+<ol>
+  <li>El sensor solicita una sesión de cliente a servidor (SYN).</li>
+  <li>El servidor reconoce esa sesión y solicita una de servidor a cliente (SYN, ACK).</li>
+  <li>El sensor reconoce la sesión de servidor a cliente (ACK).</li>
+</ol>
+<p>En el código no se programan estos tres segmentos: los envía el sistema operativo cuando el sensor llama a <code>socket.create_connection()</code>. Del lado del servidor, <code>accept()</code> devuelve la conexión ya establecida.</p>
+</div>
+</div>
+
+<h3>Finalización de la sesión: cuatro pasos</h3>
+<div class="dos-col">
+<figure>
+<svg viewBox="0 0 320 250" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans, Arial, sans-serif" font-size="11">
+  <defs><marker id="f3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3a4252"/></marker></defs>
+  <text x="50" y="18" text-anchor="middle" font-weight="700">Sensor</text>
+  <text x="270" y="18" text-anchor="middle" font-weight="700">Servidor :5006</text>
+  <line x1="50" y1="26" x2="50" y2="240" stroke="#3a4252" stroke-width="2"/>
+  <line x1="270" y1="26" x2="270" y2="240" stroke="#3a4252" stroke-width="2"/>
+  <line x1="52" y1="45" x2="268" y2="70" stroke="#1f9d55" stroke-width="2" marker-end="url(#f3)"/>
+  <text x="160" y="51" text-anchor="middle" fill="#1f9d55" font-weight="700">1. FIN</text>
+  <line x1="268" y1="95" x2="52" y2="120" stroke="#e07b00" stroke-width="2" marker-end="url(#f3)"/>
+  <text x="160" y="101" text-anchor="middle" fill="#e07b00" font-weight="700">2. ACK</text>
+  <line x1="268" y1="145" x2="52" y2="170" stroke="#e07b00" stroke-width="2" marker-end="url(#f3)"/>
+  <text x="160" y="151" text-anchor="middle" fill="#e07b00" font-weight="700">3. FIN</text>
+  <line x1="52" y1="195" x2="268" y2="220" stroke="#1f9d55" stroke-width="2" marker-end="url(#f3)"/>
+  <text x="160" y="201" text-anchor="middle" fill="#1f9d55" font-weight="700">4. ACK</text>
+</svg>
+<figcaption>Figura 5. Finalización de la sesión.</figcaption>
+</figure>
+<div>
+<ol>
+  <li>El sensor ya no tiene más datos y envía FIN. Ocurre al salir del bloque <code>with</code>, que cierra el socket.</li>
+  <li>El servidor confirma ese FIN con ACK.</li>
+  <li>El servidor envía su propio FIN. Ocurre cuando <code>recv()</code> devuelve vacío, el servidor sabe que el sensor cerró y cierra su socket.</li>
+  <li>El sensor confirma con ACK.</li>
+</ol>
+<p>En Wireshark los pasos 2 y 3 a veces aparecen juntos en un solo segmento FIN, ACK, porque el servidor cierra inmediatamente.</p>
+</div>
+</div>
+
+<h3>Confiabilidad y control de flujo</h3>
+<p>Si un segmento se pierde, el receptor no lo confirma y el emisor lo retransmite. Los sistemas actuales negocian durante el handshake la opción SACK (reconocimiento selectivo), que permite confirmar bloques discontinuos y retransmitir solo lo que falta. El tamaño de ventana y el MSS (tamaño máximo de segmento) también se anuncian en el handshake. En esta aplicación los mensajes son pequeños (menos de 200 bytes), así que cada alarma cabe en un solo segmento; aun así, TCP garantiza que llegue completa o que el sensor se entere del error.</p>
+
+<h2>3.6 Comparación y elección del protocolo</h2>
+<table>
+  <tr><th style="width:26%">Característica</th><th>UDP</th><th>TCP</th></tr>
+  <tr><td>Conexión</td><td>No hay</td><td>Handshake de 3 vías y cierre en 4 pasos</td></tr>
+  <tr><td>Confirmación de entrega</td><td>No</td><td>Sí (ACK)</td></tr>
+  <tr><td>Retransmisión</td><td>No</td><td>Sí</td></tr>
+  <tr><td>Orden</td><td>Orden de llegada</td><td>Orden original, por número de secuencia</td></tr>
+  <tr><td>Control de flujo</td><td>No</td><td>Sí (ventana)</td></tr>
+  <tr><td>Encabezado</td><td>8 bytes</td><td>20 bytes o más</td></tr>
+  <tr><td>Límites de mensaje</td><td>Cada datagrama es un mensaje</td><td>Flujo continuo de bytes</td></tr>
+  <tr><td><b>Uso en la aplicación</b></td><td><b>Mediciones periódicas</b></td><td><b>Alarmas y HTTP</b></td></tr>
+</table>
+<div class="clave">
+<p><b>¿Por qué UDP para las mediciones?</b> Una medición se repite cada pocos segundos. Si una se pierde, la siguiente la reemplaza casi de inmediato, así que no vale la pena retransmitirla. A cambio se ahorra el handshake, los ACK y 12 bytes de encabezado por mensaje, algo importante en dispositivos IoT con poca energía y ancho de banda.</p>
+<p style="margin:0"><b>¿Por qué TCP para las alarmas?</b> Una alarma es un evento único e importante: si se pierde, nadie se entera de que el valor superó el umbral. TCP garantiza la entrega y en orden, y si la conexión falla el sensor lo sabe y puede reintentar.</p>
+</div>
+
+<h2>3.7 HTTP</h2>
+<p>HTTP es un protocolo de la capa de aplicación que funciona sobre TCP. El navegador abre una conexión TCP al puerto 8080 (con su propio handshake), envía una solicitud de texto como <code>GET /api/estado HTTP/1.1</code> y el servidor responde con un código de estado (200 si todo salió bien, 404 si la ruta no existe), unos encabezados (<code>Content-Type</code>, <code>Content-Length</code>) y el cuerpo (HTML, CSS, JavaScript o JSON). El puerto bien conocido de HTTP es el 80, pero aquí se usa el 8080 para no requerir permisos de administrador.</p>
+
+<h2>3.8 Cómo se aplica cada concepto en la aplicación</h2>
+<p>Los protocolos de transporte resuelven parte del problema, pero algunas necesidades se resuelven en la capa de aplicación, dentro del código:</p>
+<table>
+  <tr><th style="width:30%">Limitación o característica</th><th>Solución en el código</th></tr>
+  <tr><td>UDP no numera los datagramas ni detecta pérdidas.</td>
+      <td>El sensor agrega el campo <code>seq</code> (1, 2, 3…). El servidor compara cada <code>seq</code> con el anterior: un salto indica datagramas perdidos y un número menor indica uno desordenado. El panel muestra ambos contadores. Es un ejemplo de aplicación que maneja la confiabilidad por sí misma.</td></tr>
+  <tr><td>UDP no confirma la entrega.</td>
+      <td>Se acepta tal cual para las mediciones. Por eso, si el sensor apunta a una IP equivocada, sigue enviando sin errores (ver sección 6).</td></tr>
+  <tr><td>UDP conserva los límites del mensaje.</td>
+      <td>Cada datagrama lleva exactamente un JSON; el servidor lo decodifica directamente.</td></tr>
+  <tr><td>TCP es un flujo de bytes sin límites de mensaje.</td>
+      <td>Cada JSON termina en <code>\n</code>. El receptor acumula bytes con <code>recv()</code> hasta encontrar el salto de línea (función <code>_leer_linea</code>).</td></tr>
+  <tr><td>El ACK de TCP solo confirma que los bytes llegaron.</td>
+      <td>El servidor responde además un ACK de aplicación (<code>{"status":"ACK","alarma_id":N}</code>) después de guardar la alarma. Así el sensor sabe que fue procesada.</td></tr>
+  <tr><td>Un puerto TCP atiende varias conexiones.</td>
+      <td>El servidor crea un hilo por conexión aceptada y guarda el par de sockets de cada alarma.</td></tr>
+  <tr><td>El cliente usa un puerto efímero.</td>
+      <td>El sensor nunca hace <code>bind()</code>: el sistema operativo le asigna el puerto de origen en el primer envío.</td></tr>
+  <tr><td>Un solo puerto por servicio y protocolo.</td>
+      <td>Cada servicio tiene su puerto configurable y el servidor avisa si un puerto ya está ocupado.</td></tr>
+</table>
+
+<!-- ============================================================ 4 -->
+<h1>4. Explicación del código</h1>
+
+<h2>4.1 Estructura del proyecto</h2>
+<table>
+  <tr><th style="width:38%">Archivo</th><th style="width:12%">Líneas</th><th>Responsabilidad</th></tr>
+  <tr><td><code>server/server.py</code></td><td>99</td><td>Punto de entrada: arranca los tres servicios</td></tr>
+  <tr><td><code>server/protocolo.py</code></td><td>65</td><td>Formato y validación de los mensajes</td></tr>
+  <tr><td><code>server/storage.py</code></td><td>172</td><td>Almacén de mediciones, alarmas y estado</td></tr>
+  <tr><td><code>server/udp_receiver.py</code></td><td>61</td><td>Servicio UDP (mediciones)</td></tr>
+  <tr><td><code>server/tcp_receiver.py</code></td><td>102</td><td>Servicio TCP (alarmas)</td></tr>
+  <tr><td><code>server/http_server.py</code></td><td>102</td><td>Servicio HTTP (panel y API)</td></tr>
+  <tr><td><code>server/static/index.html</code></td><td>61</td><td>Estructura del panel web</td></tr>
+  <tr><td><code>server/static/styles.css</code></td><td>184</td><td>Diseño responsive</td></tr>
+  <tr><td><code>server/static/app.js</code></td><td>224</td><td>Consulta la API y dibuja el panel</td></tr>
+  <tr><td><code>sensor_client/sensor.py</code></td><td>234</td><td>Sensor IoT simulado (Cliente 1)</td></tr>
+  <tr><td><code>README.md</code>, <code>docs/</code></td><td>–</td><td>Instrucciones de uso y documentación</td></tr>
+</table>
+<p>El servidor está dividido en módulos según su responsabilidad: cada protocolo tiene su propio archivo, y la validación y el almacenamiento están separados de la comunicación. Todo usa solo la librería estándar de Python: <code>socket</code> para UDP y TCP, <code>threading</code> para los hilos, <code>http.server</code> para HTTP y <code>json</code> para los mensajes.</p>
+<div class="nota">Los fragmentos de código de esta sección están tomados de los archivos, pero algunos se simplificaron (se quitaron mensajes de consola y manejo de errores secundario) para mostrar solo la lógica principal. Los puntos suspensivos <code>...</code> indican partes omitidas.</div>
+
+<!-- protocolo.py -->
+<h2>4.2 <span class="archivo">server/protocolo.py</span></h2>
+<p><b>Para qué sirve:</b> define el formato de los mensajes que viajan por UDP y TCP y comprueba que sean válidos antes de guardarlos. Es la frontera de confianza del servidor: cualquier equipo de la red puede enviar datos a los puertos 5005 y 5006, así que nada se guarda sin validar.</p>
+<table>
+  <tr><th style="width:30%">Elemento</th><th>Función</th></tr>
+  <tr><td><code>decodificar(datos)</code></td><td>Convierte los bytes recibidos en un diccionario. Lanza <code>MensajeInvalido</code> si no es texto UTF-8, si no es JSON o si no es un objeto.</td></tr>
+  <tr><td><code>_validar_comunes(m)</code></td><td>Revisa los campos que tienen las mediciones y las alarmas: <code>sensor_id</code> (texto de 1 a 64 caracteres), <code>tipo</code> (temperatura o humedad), <code>valor</code> y <code>umbral</code> (números) y <code>unidad</code>.</td></tr>
+  <tr><td><code>validar_medicion(m)</code></td><td>Además exige que <code>seq</code> sea un entero mayor o igual a 1.</td></tr>
+  <tr><td><code>validar_alarma(m)</code></td><td>Además exige que <code>evento</code> sea <code>ALARMA</code> o <code>NORMALIZADA</code>.</td></tr>
+  <tr><td><code>codificar_linea(m)</code></td><td>Convierte un diccionario en JSON terminado en <code>\n</code>, el formato que se usa sobre TCP.</td></tr>
+</table>
+<pre><code>def validar_medicion(m: dict) -> dict:
+    """Medición periódica enviada por UDP."""
+    _validar_comunes(m)
+    seq = m.get("seq")
+    if not isinstance(seq, int) or isinstance(seq, bool) or seq &lt; 1:
+        raise MensajeInvalido("seq debe ser un entero >= 1")
+    return m</code></pre>
+<p>La comprobación <code>isinstance(seq, bool)</code> existe porque en Python <code>True</code> también es un entero; sin ella, <code>"seq": true</code> pasaría como válido.</p>
+
+<!-- storage.py -->
+<h2>4.3 <span class="archivo">server/storage.py</span></h2>
+<p><b>Para qué sirve:</b> es el servicio de gestión de información. Guarda en memoria las últimas 500 mediciones, las últimas 500 alarmas y el estado de cada sensor, y responde a las consultas del servidor HTTP.</p>
+<table>
+  <tr><th style="width:30%">Elemento</th><th>Función</th></tr>
+  <tr><td><code>DataStore.__init__</code></td><td>Crea el candado (<code>Lock</code>) y dos colas de tamaño fijo (<code>deque(maxlen=500)</code>). Cuando una cola se llena, el dato más viejo se descarta solo, así la memoria no crece sin límite.</td></tr>
+  <tr><td><code>_sensor(sensor_id)</code></td><td>Devuelve el registro de un sensor y lo crea la primera vez que llega. Así cada sensor nuevo tiene su propia tarjeta y sus propias estadísticas UDP.</td></tr>
+  <tr><td><code>registrar_medicion(m, origen)</code></td><td>Guarda una medición UDP, calcula pérdidas y desorden con <code>seq</code>, detecta IDs duplicados y actualiza el último valor del sensor.</td></tr>
+  <tr><td><code>registrar_alarma(m, ...)</code></td><td>Guarda una alarma con un número consecutivo y el par de sockets TCP, y cambia el estado del sensor a ALARMA o NORMAL.</td></tr>
+  <tr><td><code>estado()</code>, <code>mediciones()</code>, <code>alarmas()</code></td><td>Devuelven copias de los datos para la API. Se usan copias para que el servidor HTTP no lea un dato mientras otro hilo lo modifica.</td></tr>
+</table>
+<p>Este es el fragmento que detecta pérdidas y desorden de UDP:</p>
+<pre><code>with self._lock:
+    ...
+    if ultimo is None or seq == 1:
+        # Primer datagrama, o el sensor se reinició y empezó de nuevo en 1.
+        stats["ultimo_seq"] = seq
+    elif seq == ultimo + 1:
+        stats["ultimo_seq"] = seq                  # llegó el siguiente: todo bien
+    elif seq > ultimo + 1:
+        stats["perdidos"] += seq - ultimo - 1      # hubo un salto: se perdieron datagramas
+        stats["ultimo_seq"] = seq
+    else:
+        # Llegó tarde: antes se contó como perdido, ahora como desordenado.
+        en_orden = False
+        stats["fuera_de_orden"] += 1
+        stats["perdidos"] = max(0, stats["perdidos"] - 1)</code></pre>
+<p>Por ejemplo, si llegan los <code>seq</code> 1, 2, 5, 3, 6: al llegar el 5 se cuentan 2 perdidos (3 y 4); al llegar el 3 tarde, se pasa a 1 perdido y 1 desordenado. Las mediciones desordenadas se guardan, pero no reemplazan el último valor del sensor, porque son más viejas.</p>
+<p>El bloque <code>with self._lock:</code> garantiza que solo un hilo a la vez modifique los datos. Sin él, el hilo UDP podría estar actualizando un sensor mientras el hilo HTTP lo lee.</p>
+<p>La detección de <b>IDs duplicados</b> usa el socket de origen: un sensor siempre envía desde el mismo socket UDP, así que si el mismo ID llega desde dos orígenes distintos en menos de 10 segundos, hay dos sensores con el mismo <code>--id</code> y el servidor lo avisa.</p>
+
+<!-- udp_receiver.py -->
+<h2>4.4 <span class="archivo">server/udp_receiver.py</span></h2>
+<p><b>Para qué sirve:</b> implementa el servicio de recepción UDP. Corre en su propio hilo y recibe las mediciones periódicas.</p>
+<pre><code>class UDPReceiver(threading.Thread):
+    def __init__(self, store, host, puerto):
+        super().__init__(name="udp-receiver", daemon=True)
+        self.store = store
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)   # socket UDP
+        self.sock.bind((host, puerto))                                 # abre el puerto 5005
+
+    def run(self):
+        while True:
+            datos, (ip, puerto) = self.sock.recvfrom(TAMANO_MAX_DATAGRAMA)
+            origen = f"{ip}:{puerto}"
+            try:
+                medicion = validar_medicion(decodificar(datos))
+            except MensajeInvalido as exc:
+                log.warning("Datagrama descartado de %s ...", origen, ...)
+                continue
+            registro = self.store.registrar_medicion(medicion, origen)
+            ...</code></pre>
+<ul>
+  <li><code>SOCK_DGRAM</code> indica un socket de datagramas, es decir, UDP.</li>
+  <li><code>bind()</code> asocia el socket al puerto 5005. Desde ese momento el puerto está abierto. Con <code>host = "0.0.0.0"</code> se escucha en todas las interfaces de red del equipo (WiFi, cable y loopback).</li>
+  <li>No hay <code>listen()</code> ni <code>accept()</code> porque UDP no tiene conexiones. <code>recvfrom()</code> espera el siguiente datagrama y devuelve los datos y el socket de origen.</li>
+  <li>Un datagrama inválido se descarta y se registra en el log, sin detener el servidor.</li>
+  <li><code>daemon=True</code> hace que el hilo termine cuando termina el programa principal.</li>
+</ul>
+
+<!-- tcp_receiver.py -->
+<h2>4.5 <span class="archivo">server/tcp_receiver.py</span></h2>
+<p><b>Para qué sirve:</b> implementa el servicio de recepción TCP. Acepta las conexiones de alarma, guarda cada alarma y responde con un ACK de aplicación.</p>
+<pre><code>self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)        # socket TCP
+self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+self.sock.bind((host, puerto))                                      # puerto 5006
+self.sock.listen(16)                                                # modo servidor
+
+def run(self):
+    while True:
+        conexion, _ = self.sock.accept()          # handshake completado
+        threading.Thread(target=self._atender, args=(conexion,), daemon=True).start()</code></pre>
+<ul>
+  <li><code>SOCK_STREAM</code> indica un socket de flujo, es decir, TCP.</li>
+  <li><code>SO_REUSEADDR</code> permite reiniciar el servidor de inmediato. Sin esta opción, el puerto puede quedar bloqueado unos segundos por conexiones viejas en estado <code>TIME_WAIT</code>.</li>
+  <li><code>listen(16)</code> pone el socket en modo de escucha; hasta 16 conexiones pueden esperar en cola mientras se atienden otras.</li>
+  <li><code>accept()</code> devuelve un socket <b>nuevo</b> por cada cliente, ya conectado. El socket original sigue escuchando. Cada conexión se atiende en su propio hilo, así varias alarmas simultáneas no se bloquean entre sí.</li>
+</ul>
+<p>La función <code>_atender</code> maneja una conexión completa:</p>
+<pre><code>def _atender(self, conexion):
+    socket_cliente = "%s:%d" % conexion.getpeername()[:2]    # IP:puerto del sensor
+    socket_servidor = "%s:%d" % conexion.getsockname()[:2]   # IP:5006
+    with conexion:
+        conexion.settimeout(TIMEOUT_CONEXION)                # 10 s como máximo
+        linea = self._leer_linea(conexion)                   # lee hasta '\n'
+        alarma = validar_alarma(decodificar(linea))
+        registro = self.store.registrar_alarma(alarma, socket_cliente, socket_servidor)
+        conexion.sendall(codificar_linea({"status": "ACK", "alarma_id": registro["id"]}))
+        while conexion.recv(TAMANO_MAX_MENSAJE):             # espera el FIN del sensor
+            pass
+    # al salir del 'with' el servidor cierra su lado (envía su FIN)</code></pre>
+<ul>
+  <li><code>getpeername()</code> y <code>getsockname()</code> dan los dos extremos de la conexión: el par de sockets que se guarda en el historial.</li>
+  <li><code>settimeout()</code> evita que un cliente que se conecta y no envía nada deje un hilo bloqueado para siempre.</li>
+  <li><code>_leer_linea()</code> acumula fragmentos con <code>recv(1024)</code> hasta encontrar <code>\n</code>, porque TCP puede entregar un mensaje partido en varios trozos. También rechaza mensajes de más de 4096 bytes.</li>
+  <li>El ciclo <code>while conexion.recv(...)</code> espera a que el sensor cierre primero; <code>recv()</code> devuelve <code>b''</code> cuando llega el FIN. Así el orden de cierre coincide con el de la Figura 5.</li>
+  <li>Si el mensaje es inválido, responde <code>{"status": "ERROR", "detalle": ...}</code> en lugar del ACK.</li>
+</ul>
+
+<!-- http_server.py -->
+<h2>4.6 <span class="archivo">server/http_server.py</span></h2>
+<p><b>Para qué sirve:</b> implementa el servicio HTTP. Entrega los archivos del panel web y responde las consultas de la API en JSON.</p>
+<table>
+  <tr><th style="width:30%">Elemento</th><th>Función</th></tr>
+  <tr><td><code>crear_handler(store)</code></td><td>Crea la clase que atiende cada petición. Recibe el <code>DataStore</code> para poder consultarlo.</td></tr>
+  <tr><td><code>do_GET()</code></td><td>Lee la ruta pedida y decide qué responder: la página, un archivo estático, una de las tres rutas de la API o un error 404.</td></tr>
+  <tr><td><code>_json(datos, codigo)</code></td><td>Envía una respuesta JSON con su código de estado y los encabezados <code>Content-Type</code>, <code>Content-Length</code> y <code>Cache-Control: no-store</code> (para que el navegador no guarde datos viejos).</td></tr>
+  <tr><td><code>_archivo(ruta)</code></td><td>Envía un archivo de la carpeta <code>static</code> con su tipo MIME correcto.</td></tr>
+  <tr><td><code>_entero(valor, ...)</code></td><td>Convierte el parámetro <code>n</code> de la URL a un número entre 1 y 500. Si no es válido, usa el valor por defecto.</td></tr>
+  <tr><td><code>HTTPService</code></td><td>Hilo que ejecuta un <code>ThreadingHTTPServer</code>, que atiende cada petición en un hilo aparte para que varios navegadores consulten a la vez.</td></tr>
+</table>
+<pre><code>def _archivo(self, ruta: Path):
+    ruta = ruta.resolve()
+    # Impide salir de la carpeta static (p. ej. /static/../server.py).
+    if DIRECTORIO_STATIC not in ruta.parents or not ruta.is_file():
+        self._json({"error": "No encontrado"}, 404)
+        return</code></pre>
+<p>Esta comprobación es una medida de seguridad: sin ella, alguien podría pedir <code>/static/../server.py</code> y descargar el código del servidor. <code>resolve()</code> convierte la ruta en absoluta y elimina los <code>..</code>, y luego se verifica que siga dentro de <code>static</code>.</p>
+
+<!-- server.py -->
+<h2>4.7 <span class="archivo">server/server.py</span></h2>
+<p><b>Para qué sirve:</b> es el punto de entrada del servidor. Lee las opciones de la línea de comandos, crea el <code>DataStore</code>, arranca los tres servicios y muestra la información de conexión.</p>
+<pre><code>store = DataStore()
+try:
+    servicios = [
+        UDPReceiver(store, args.host, args.udp_port),
+        TCPReceiver(store, args.host, args.tcp_port),
+        HTTPService(store, args.host, args.http_port),
+    ]
+except OSError as exc:
+    raise SystemExit(f"No se pudo abrir un puerto ({exc}). ...")
+for servicio in servicios:
+    servicio.start()</code></pre>
+<ul>
+  <li>Los tres servicios reciben el <b>mismo</b> <code>store</code>; así lo que llega por UDP y TCP queda disponible para HTTP.</li>
+  <li>Si un puerto ya está ocupado, <code>bind()</code> lanza <code>OSError</code> y el programa termina con un mensaje claro.</li>
+  <li><code>ip_local()</code> averigua la IP de la red local del equipo para imprimirla. Crea un socket UDP y llama a <code>connect()</code> hacia una dirección cualquiera; en UDP <code>connect()</code> no envía nada, solo hace que el sistema operativo elija la interfaz de salida, cuya IP se lee con <code>getsockname()</code>.</li>
+  <li>Luego imprime los comandos del sensor con esa IP, para evitar errores al escribirla.</li>
+  <li>El hilo principal queda esperando en un ciclo hasta que se presiona Ctrl+C; entonces cierra los tres servicios.</li>
+</ul>
+
+<!-- sensor.py -->
+<h2>4.8 <span class="archivo">sensor_client/sensor.py</span></h2>
+<p><b>Para qué sirve:</b> es el Cliente 1. Simula el dispositivo IoT: genera los valores, los envía por UDP y notifica las alarmas por TCP.</p>
+<table>
+  <tr><th style="width:30%">Elemento</th><th>Función</th></tr>
+  <tr><td><code>CONFIG_TIPOS</code></td><td>Unidad, valor base, límites físicos y umbral por defecto de cada variable (30 °C y 65 %).</td></tr>
+  <tr><td><code>SensorSimulado</code></td><td>Genera valores aleatorios realistas, que cambian de forma suave y cruzan el umbral de vez en cuando.</td></tr>
+  <tr><td><code>SensorDemo</code></td><td>Genera la secuencia fija del modo demo (sección 2.5).</td></tr>
+  <tr><td><code>enviar_alarma_tcp(...)</code></td><td>Abre la conexión TCP, envía la alarma, espera el ACK, cierra y reintenta si falla.</td></tr>
+  <tr><td><code>main()</code></td><td>Lee las opciones, crea el socket UDP y ejecuta el ciclo de mediciones.</td></tr>
+</table>
+<h3>Generación de valores</h3>
+<pre><code>def leer(self) -> float:
+    self.tendencia = self.tendencia * 0.85 + random.uniform(-0.35, 0.35)
+    retorno = (self.base - self.valor) * 0.06
+    self.valor += self.tendencia + retorno + random.uniform(-0.3, 0.3)
+    self.valor = max(self.minimo, min(self.maximo, self.valor))
+    return round(self.valor, 2)</code></pre>
+<p>Si los valores fueran puro ruido, saltarían de forma poco realista. Por eso hay una <b>tendencia</b> que cambia poco a poco (el valor sube o baja durante varias mediciones), una <b>fuerza de retorno</b> que lo devuelve hacia el valor base para que no se aleje indefinidamente, y un pequeño ruido. Finalmente se limita a los valores físicos posibles (por ejemplo, la humedad entre 0 y 100 %).</p>
+<p><code>SensorDemo</code> en cambio arma al inicio una lista con el ciclo completo (10 normales, 2 de subida, 5 sobre el umbral y 2 de bajada), con valores calculados como umbral más o menos una distancia fija (5 °C o 10 %). <code>leer()</code> solo devuelve el siguiente elemento de la lista y vuelve al inicio al terminar.</p>
+<h3>Envío UDP y detección del cruce del umbral</h3>
+<pre><code>udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)   # un solo socket para todo
+en_alarma = False
+while ...:
+    seq += 1
+    valor = sensor.leer()
+    medicion = {"seq": seq, "sensor_id": sensor_id, "tipo": args.tipo, "valor": valor, ...}
+    udp.sendto(json.dumps(medicion).encode("utf-8"), (args.host, args.udp_port))
+
+    if valor > umbral and not en_alarma:          # cruzó hacia arriba
+        en_alarma = True
+        enviar_alarma_tcp(args.host, args.tcp_port, {**medicion, "evento": "ALARMA"})
+    elif valor &lt;= umbral and en_alarma:           # volvió a la normalidad
+        en_alarma = False
+        enviar_alarma_tcp(args.host, args.tcp_port, {**medicion, "evento": "NORMALIZADA"})
+    time.sleep(args.intervalo)</code></pre>
+<ul>
+  <li>El socket UDP se crea una sola vez, fuera del ciclo; por eso todas las mediciones usan el mismo puerto de origen.</li>
+  <li><code>sendto()</code> no confirma nada: solo falla si hay un error local (por ejemplo, sin red).</li>
+  <li>La variable <code>en_alarma</code> guarda el estado y permite notificar únicamente los cambios.</li>
+  <li><code>{**medicion, "evento": "ALARMA"}</code> copia la medición y le agrega el campo <code>evento</code>.</li>
+</ul>
+<h3>Envío TCP de la alarma</h3>
+<pre><code>for intento in range(1, REINTENTOS_TCP + 1):
+    try:
+        with socket.create_connection((host, puerto), timeout=TIMEOUT_TCP) as conexion:
+            conexion.sendall(datos)                 # JSON + '\n'
+            respuesta = b""
+            while b"\n" not in respuesta:           # espera el ACK de aplicación
+                fragmento = conexion.recv(1024)
+                if not fragmento:
+                    break
+                respuesta += fragmento
+        # salir del 'with' cierra el socket: el sensor envía FIN
+        r = json.loads(respuesta.split(b"\n", 1)[0] or b"{}")
+        if r.get("status") == "ACK":
+            return True
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"  [TCP] Intento {intento}/{REINTENTOS_TCP} fallido: {exc}")
+        time.sleep(1)</code></pre>
+<ul>
+  <li><code>create_connection()</code> crea el socket TCP y hace el handshake. Si el servidor no responde, lanza un error como <code>Connection refused</code> o <code>No route to host</code>.</li>
+  <li><code>sendall()</code> garantiza que se envíen todos los bytes, aunque el sistema operativo los mande en varias partes.</li>
+  <li>El <code>timeout</code> de 5 s evita que el sensor quede bloqueado si el servidor no contesta.</li>
+</ul>
+<h3>Identificador del sensor</h3>
+<pre><code>equipo = socket.gethostname().split(".")[0][:40]
+sensor_id = (args.sensor_id or f"{args.tipo[:4]}-{equipo}-{os.getpid()}")[:64]</code></pre>
+<p>Si no se pasa <code>--id</code>, el nombre se forma con la variable, el nombre del equipo y el PID (número del proceso), por ejemplo <code>hume-pop-os-48213</code>. El PID es distinto en cada ejecución, así que dos sensores en el mismo equipo nunca comparten nombre.</p>
+
+<!-- web -->
+<h2>4.9 Panel web: <span class="archivo">index.html</span> <span class="archivo">styles.css</span> <span class="archivo">app.js</span></h2>
+<h3>index.html: estructura</h3>
+<p>Define las secciones del panel con contenedores vacíos que luego llena el script: el encabezado con el indicador de conexión, los tres totales, el contenedor de tarjetas (<code>#sensores</code>), el selector de sensor, el <code>&lt;canvas&gt;</code> de la gráfica y las dos tablas. La etiqueta <code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</code> le indica al celular que use el ancho real de su pantalla en lugar de simular una pantalla de escritorio.</p>
+
+<h3>styles.css: diseño responsive</h3>
+<ul>
+  <li>Usa variables de CSS (<code>--ok</code>, <code>--alarma</code>…) para los colores, así el verde, rojo y gris de los estados son iguales en todo el panel.</li>
+  <li>Las tarjetas usan <code>grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr))</code>: caben tantas columnas de al menos 280 px como permita la pantalla, y en un celular queda una sola.</li>
+  <li><code>grid-template-columns: minmax(0, 1fr)</code> en el contenedor principal impide que las tablas anchas lo estiren más allá de la pantalla; las tablas se desplazan dentro de su recuadro (<code>overflow-x: auto</code>).</li>
+  <li>Las <i>media queries</i> ajustan el diseño a tablet (<code>max-width: 800px</code>) y a celular (<code>max-width: 480px</code>): los totales pasan de 3 columnas a 2 y luego a 1, y se reducen algunos tamaños de letra.</li>
+  <li>Las clases <code>.en-alarma</code> e <code>.inactivo</code> cambian el color de la tarjeta según el estado.</li>
+</ul>
+
+<h3>app.js: lógica del panel</h3>
+<table>
+  <tr><th style="width:30%">Función</th><th>Qué hace</th></tr>
+  <tr><td><code>actualizar()</code></td><td>Ciclo principal, se ejecuta cada 2 s con <code>setInterval</code>. Pide <code>/api/estado</code>, luego las mediciones del sensor elegido y las alarmas (estas dos en paralelo con <code>Promise.all</code>), y redibuja todo. Si falla, muestra "Sin conexión con el servidor".</td></tr>
+  <tr><td><code>obtener(ruta)</code></td><td>Hace la petición HTTP con <code>fetch</code> y convierte la respuesta JSON en un objeto.</td></tr>
+  <tr><td><code>pintarSensores()</code></td><td>Crea una tarjeta por sensor. Marca ALARMA, NORMAL o SIN DATOS (si la última medición tiene más de 15 s respecto a la hora del servidor).</td></tr>
+  <tr><td><code>actualizarFiltro()</code></td><td>Llena el selector con los sensores conocidos y conserva el que el usuario eligió. Se oculta si hay un solo sensor.</td></tr>
+  <tr><td><code>dibujarGrafica()</code></td><td>Dibuja en el <code>&lt;canvas&gt;</code> la cuadrícula, la línea del umbral (roja punteada), la serie de valores (azul) y los puntos sobre el umbral. Ajusta la escala a los valores mínimo y máximo, y usa <code>devicePixelRatio</code> para que se vea nítida en pantallas de alta densidad.</td></tr>
+  <tr><td><code>pintarMediciones()</code>, <code>pintarAlarmas()</code></td><td>Llenan las tablas. Los valores sobre el umbral y los eventos se colorean.</td></tr>
+  <tr><td><code>escapar(texto)</code></td><td>Reemplaza <code>&lt; &gt; &amp; " '</code> antes de insertar texto en el HTML.</td></tr>
+</table>
+<p>La función <code>escapar()</code> es otra medida de seguridad. El <code>sensor_id</code> lo elige quien envía los datos; si alguien enviara un ID como <code>&lt;script&gt;...&lt;/script&gt;</code> y se insertara sin escapar, ese código se ejecutaría en el navegador de quien abre el panel (un ataque llamado XSS). Al escaparlo, se muestra como texto.</p>
+
+<!-- ============================================================ 5 -->
+<h1>5. Verificación con Wireshark y netstat</h1>
+<h2>5.1 Filtros de Wireshark</h2>
+<p>Para que el tráfico pase por la red, conviene ejecutar el servidor y el sensor en equipos distintos y capturar en la interfaz WiFi o Ethernet. Si todo corre en el mismo equipo, hay que capturar en la interfaz de loopback (<code>lo</code> en Linux, <i>Npcap Loopback Adapter</i> en Windows).</p>
+<table>
+  <tr><th style="width:40%">Qué mostrar</th><th>Filtro</th></tr>
+  <tr><td>Mediciones UDP</td><td><code>udp.port == 5005</code></td></tr>
+  <tr><td>Alarmas TCP completas</td><td><code>tcp.port == 5006</code></td></tr>
+  <tr><td>Solo el handshake (SYN y SYN-ACK)</td><td><code>tcp.port == 5006 &amp;&amp; tcp.flags.syn == 1</code></td></tr>
+  <tr><td>Solo el cierre (FIN)</td><td><code>tcp.port == 5006 &amp;&amp; tcp.flags.fin == 1</code></td></tr>
+  <tr><td>Consultas del panel</td><td><code>tcp.port == 8080 &amp;&amp; http</code></td></tr>
+  <tr><td>Todo el laboratorio</td><td><code>udp.port == 5005 || tcp.port == 5006 || tcp.port == 8080</code></td></tr>
+</table>
+<h2>5.2 Qué se debe observar</h2>
+<ul>
+  <li><b>UDP:</b> datagramas sueltos cada <code>--intervalo</code> segundos, sin respuesta del servidor. Al expandir el encabezado se ven los 4 campos (puertos, longitud y checksum) y la carga JSON. El puerto de origen es el mismo en todos.</li>
+  <li><b>TCP:</b> por cada alarma, la secuencia SYN, SYN-ACK, ACK; luego un segmento PSH-ACK con el JSON del sensor, otro con el ACK del servidor; y el cierre con FIN-ACK y ACK. El puerto de origen cambia en cada alarma. Con clic derecho, <i>Follow &gt; TCP Stream</i> muestra el JSON enviado y la respuesta. <i>Statistics &gt; Flow Graph</i> dibuja el diagrama de la conexión como en las Figuras 4 y 5.</li>
+  <li><b>Comparación:</b> <i>Statistics &gt; Conversations</i> lista las conversaciones UDP y TCP con sus pares de sockets.</li>
+  <li><b>Para forzar alarmas durante la captura:</b> usar el modo demo (<code>--demo</code>).</li>
+</ul>
+<h2>5.3 netstat</h2>
+<p>El comando <code>netstat</code> muestra las conexiones y los puertos abiertos del equipo. Con el servidor en ejecución:</p>
+<pre class="terminal"># Linux
+ss -tuna | grep -E "5005|5006|8080"
+# Windows
+netstat -ano | findstr "5005 5006 8080"</pre>
+<p>Los puertos 5006 y 8080 aparecen en estado <code>LISTEN</code> (TCP esperando conexiones). El 5005 aparece como UDP sin estado, porque UDP no tiene conexiones. Durante una alarma puede verse brevemente una conexión <code>ESTABLISHED</code>, y después del cierre el sensor queda unos segundos en <code>TIME_WAIT</code>, porque fue quien cerró primero.</p>
+
+<!-- ============================================================ 6 -->
+<h1>6. Problemas encontrados y soluciones</h1>
+<p>Durante las pruebas aparecieron estos problemas. Varios sirven para explicar en la sustentación la diferencia entre UDP y TCP.</p>
+
+<h2>6.1 El panel no mostraba mediciones y las alarmas fallaban</h2>
+<p><b>Síntoma:</b> el sensor imprimía <code>[UDP] seq=...</code> sin errores, pero el panel seguía en 0. Al cruzar el umbral aparecía <code>[TCP] Intento 1/3 fallido: [Errno 113] No route to host</code>.</p>
+<p><b>Causa:</b> el sensor enviaba a <code>192.168.1.10</code> (la IP de ejemplo del README) y el servidor estaba en <code>192.168.1.115</code>.</p>
+<p><b>Explicación:</b> UDP no tiene conexión ni confirmación, así que el sensor "enviaba" sin saber que nadie recibía: es la entrega de mejor esfuerzo. TCP, en cambio, necesita completar el handshake; como ningún equipo respondía en esa IP, la conexión falló y el sensor se enteró.</p>
+<p><b>Solución:</b> el servidor imprime al arrancar los comandos del sensor con su IP real.</p>
+
+<h2>6.2 El comando <code>python</code> no funcionaba</h2>
+<p>En Linux el intérprete se llama <code>python3</code>. La documentación se actualizó para usar <code>python3</code> e indicar que en Windows suele ser <code>python</code> o <code>py</code>.</p>
+
+<h2>6.3 La página se salía de la pantalla en el celular</h2>
+<p><b>Causa:</b> las celdas de las tablas no hacen salto de línea, y el contenedor principal (un <i>grid</i> de CSS) crecía hasta el ancho total de la tabla.</p>
+<p><b>Solución:</b> limitar la columna del contenedor con <code>minmax(0, 1fr)</code> para que nunca supere el ancho de la pantalla, y dejar que las tablas se desplacen dentro de su recuadro. Se verificó con un ancho de 393 px: el ancho de la página coincide con el de la pantalla.</p>
+
+<h2>6.4 Dos sensores de la misma variable se mezclaban</h2>
+<p><b>Síntoma:</b> con dos sensores de humedad en el mismo PC, el panel mostraba una sola tarjeta con las mediciones intercaladas y contadores falsos de "165 perdidos / 67 desordenados".</p>
+<p><b>Causa:</b> el ID por defecto era la variable más el nombre del equipo, así que los dos se llamaban <code>hume-pop-os</code>. El servidor agrupa por ID y mezclaba dos secuencias <code>seq</code> distintas, lo que parecía pérdida y desorden.</p>
+<p><b>Solución:</b> el ID por defecto incluye el PID del proceso, que es único. Además, el servidor avisa si dos sensores usan el mismo <code>--id</code> manual, y el panel marca como SIN DATOS a los sensores detenidos.</p>
+
+<div class="clave"><b>Resumen:</b> la aplicación usa UDP donde perder un dato no es grave y se valora la baja sobrecarga (mediciones periódicas), y TCP donde la entrega debe ser garantizada (alarmas y consultas HTTP). Lo que el protocolo de transporte no ofrece, como la detección de pérdidas en UDP o los límites de mensaje en TCP, se resuelve en la capa de aplicación con el campo <code>seq</code>, el delimitador <code>\n</code> y el ACK de aplicación.</div>
+
+</body>
+</html>
