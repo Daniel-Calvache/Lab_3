@@ -10,6 +10,8 @@ Sistema IoT con tres componentes:
 
 La arquitectura, los formatos de los mensajes, la relación con la teoría de capa de transporte y la guía de Wireshark están en [`docs/arquitectura.md`](docs/arquitectura.md).
 
+Para publicar el servidor en internet con una instancia EC2 de AWS, siga [`docs/despliegue_aws.md`](docs/despliegue_aws.md).
+
 ## Requisitos
 
 - Python 3.10 o superior. Solo usa la librería estándar, no hay que instalar nada.
