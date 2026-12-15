@@ -40,6 +40,11 @@ def main():
     parser.add_argument("--tcp-port", type=int, default=5006, help="Puerto TCP de alarmas")
     parser.add_argument("--http-port", type=int, default=8080, help="Puerto HTTP del panel web")
     parser.add_argument("--debug", action="store_true", help="Mostrar también las peticiones HTTP")
+    parser.add_argument(
+        "--ip-publica",
+        help="IP que se muestra en los comandos del sensor. En la nube (Azure, AWS...) la "
+             "máquina solo ve su IP privada, así que aquí se indica la IP pública.",
+    )
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -63,7 +68,7 @@ def main():
     for servicio in servicios:
         servicio.start()
 
-    ip = ip_local()
+    ip = args.ip_publica or ip_local()
     print()
     print("  Servidor IoT en ejecución")
     print(f"    Mediciones  UDP  {ip}:{args.udp_port}")
