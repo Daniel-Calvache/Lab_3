@@ -10,8 +10,6 @@ Sistema IoT con tres componentes:
 
 La arquitectura, los formatos de los mensajes, la relación con la teoría de capa de transporte y la guía de Wireshark están en [`docs/arquitectura.md`](docs/arquitectura.md).
 
-Para publicar el servidor en internet con una máquina virtual de Azure, siga [`docs/despliegue_azure.md`](docs/despliegue_azure.md).
-
 ## Requisitos
 
 - Python 3.10 o superior. Solo usa la librería estándar, no hay que instalar nada.

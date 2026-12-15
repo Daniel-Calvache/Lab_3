@@ -42,7 +42,7 @@ def main():
     parser.add_argument("--debug", action="store_true", help="Mostrar también las peticiones HTTP")
     parser.add_argument(
         "--ip-publica",
-        help="IP que se muestra en los comandos del sensor. En la nube (Azure, AWS...) la "
+        help="IP que se muestra en los comandos del sensor. En la nube (p. ej. AWS EC2) la "
              "máquina solo ve su IP privada, así que aquí se indica la IP pública.",
     )
     args = parser.parse_args()
