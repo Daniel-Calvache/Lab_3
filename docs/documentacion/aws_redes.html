@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Despliegue en AWS y conceptos de redes – Lab 3</title>
+<style>
+  @page { size: A4; }
+  * { box-sizing: border-box; }
+  body { font-family: "Noto Sans", Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1d2433; margin: 0; }
+  h1 { font-size: 19pt; color: #13294b; border-bottom: 3px solid #e07b00; padding-bottom: 4px; margin: 0 0 14px; break-before: page; }
+  h2 { font-size: 13.5pt; color: #13294b; margin: 20px 0 8px; break-after: avoid; }
+  h3 { font-size: 11.5pt; color: #c05f00; margin: 14px 0 6px; break-after: avoid; }
+  p { margin: 0 0 8px; text-align: justify; }
+  ul, ol { margin: 0 0 8px; padding-left: 22px; }
+  li { margin-bottom: 3px; }
+  code { font-family: "Noto Sans Mono", Consolas, monospace; font-size: 9pt; background: #fdf1e3; padding: 1px 4px; border-radius: 3px; }
+  pre { font-size: 8.6pt; line-height: 1.4; background: #1d2433; color: #e6edf6; border-left: 4px solid #e07b00;
+        padding: 8px 10px; margin: 6px 0 12px; white-space: pre-wrap; break-inside: avoid; }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 9.5pt; break-inside: avoid; }
+  th, td { border: 1px solid #d5dbe5; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #13294b; color: #fff; font-weight: 600; }
+  tr:nth-child(even) td { background: #f6f8fb; }
+  .nota { background: #fff8e6; border: 1px solid #f0d78c; border-left: 4px solid #e0a800; padding: 8px 10px; margin: 8px 0 12px; break-inside: avoid; }
+  .clave { background: #e9f6ee; border: 1px solid #b9e2c7; border-left: 4px solid #1f9d55; padding: 8px 10px; margin: 8px 0 12px; break-inside: avoid; }
+  figure { margin: 10px 0 14px; text-align: center; break-inside: avoid; }
+  figcaption { font-size: 9pt; color: #5b6476; margin-top: 4px; }
+  .portada { height: 245mm; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+  .portada .curso { font-size: 12pt; color: #5b6476; letter-spacing: 1px; text-transform: uppercase; }
+  .portada h1.titulo { break-before: auto; border: none; font-size: 26pt; margin: 18px 0 8px; }
+  .portada .sub { font-size: 14pt; color: #c05f00; margin-bottom: 40px; }
+  .portada .chips { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 50px; }
+  .portada .chips div { border: 2px solid #e07b00; border-radius: 8px; padding: 8px 14px; font-weight: 700; color: #13294b; }
+  .portada .datos { font-size: 11pt; color: #3a4252; line-height: 1.8; }
+  .indice ol { list-style: none; padding-left: 0; }
+  .indice > ol > li { font-weight: 600; margin-top: 8px; }
+  .indice ol ol { padding-left: 18px; font-weight: 400; }
+</style>
+</head>
+<body>
+
+<section class="portada">
+  <div class="curso">Redes de Comunicaciones · Laboratorio 3</div>
+  <h1 class="titulo">El servidor IoT en AWS</h1>
+  <div class="sub">Cómo funciona el despliegue y qué conceptos de redes usa</div>
+  <div class="chips"><div>EC2</div><div>VPC</div><div>Security Group</div><div>IP pública y NAT</div><div>SSH</div><div>CloudShell</div></div>
+  <div class="datos">Región: us-east-2 (Ohio)<br>Scripts: deploy/aws_crear.sh y deploy/aws_borrar.sh<br>Diciembre de 2026</div>
+</section>
+
+<section class="indice">
+  <h1>Contenido</h1>
+  <ol>
+    <li>1. Qué se construye y por qué
+      <ol><li>1.1 Del laboratorio local a internet</li><li>1.2 Diagrama general</li></ol></li>
+    <li>2. Los servicios de AWS que se usan
+      <ol><li>2.1 Región y zona de disponibilidad</li><li>2.2 VPC y subred</li><li>2.3 Internet Gateway y tabla de rutas</li>
+          <li>2.4 Instancia EC2 y AMI</li><li>2.5 Security Group</li><li>2.6 Par de claves</li><li>2.7 IP pública</li>
+          <li>2.8 Servicio de metadatos (IMDS)</li><li>2.9 CloudShell</li></ol></li>
+    <li>3. Qué hace el script aws_crear.sh, paso a paso</li>
+    <li>4. Conceptos de redes
+      <ol><li>4.1 Direcciones IP públicas y privadas</li><li>4.2 Notación CIDR y máscaras</li><li>4.3 NAT y PAT</li>
+          <li>4.4 Recorrido completo de un datagrama UDP</li><li>4.5 Recorrido de una alarma TCP</li>
+          <li>4.6 Firewalls con estado</li><li>4.7 Puertos y sockets en internet</li><li>4.8 SSH y SCP</li>
+          <li>4.9 Enrutamiento y puerta de enlace</li><li>4.10 Direcciones especiales</li><li>4.11 Latencia y pérdida en internet</li></ol></li>
+    <li>5. Operación: ver logs, capturar tráfico, apagar y borrar</li>
+    <li>6. Costos y seguridad</li>
+    <li>7. Resumen para la sustentación</li>
+  </ol>
+</section>
+
+<!-- ================================================================ 1 -->
+<h1>1. Qué se construye y por qué</h1>
+<h2>1.1 Del laboratorio local a internet</h2>
+<p>En la versión local, el servidor, los sensores y el navegador estaban en la misma red WiFi. Todos tenían direcciones del tipo <code>192.168.1.x</code> y se comunicaban directamente. Esas direcciones son <b>privadas</b>: solo existen dentro de la red de la casa o la universidad, y desde internet no se puede llegar a ellas.</p>
+<p>Para que cualquier persona pueda ver el panel y conectar sensores desde cualquier lugar, el servidor necesita una dirección <b>pública</b>, alcanzable desde todo internet, y debe estar encendido todo el tiempo. Eso es lo que da AWS: un computador virtual en un centro de datos, con IP pública, que se alquila por horas.</p>
+<table>
+  <tr><th style="width:24%">Aspecto</th><th>Red local</th><th>AWS</th></tr>
+  <tr><td>Dónde corre el servidor</td><td>El PC de un integrante</td><td>Instancia EC2 en Ohio (us-east-2)</td></tr>
+  <tr><td>IP del servidor</td><td>Privada, p. ej. <code>192.168.1.115</code></td><td>Pública, p. ej. <code>3.15.20.25</code> (la instancia internamente tiene una privada <code>172.31.x.x</code>)</td></tr>
+  <tr><td>Quién puede conectarse</td><td>Solo equipos en la misma red</td><td>Cualquier equipo con internet</td></tr>
+  <tr><td>Firewall</td><td>El del sistema operativo del PC</td><td>Security Group de AWS</td></tr>
+  <tr><td>NAT en el camino</td><td>Ninguno</td><td>El router de cada sensor y el Internet Gateway de AWS</td></tr>
+  <tr><td>Disponibilidad</td><td>Mientras el PC esté encendido</td><td>24 horas, se arranca solo con systemd</td></tr>
+</table>
+<p>El código de la aplicación es <b>el mismo</b>. Lo único nuevo es la opción <code>--ip-publica</code>, que le dice al servidor qué IP mostrar en los comandos, porque la instancia no conoce su propia IP pública (sección 2.7).</p>
+
+<h2>1.2 Diagrama general</h2>
+<figure>
+<svg viewBox="0 0 720 430" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans, Arial, sans-serif" font-size="11">
+  <defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a4252"/></marker></defs>
+  <!-- casa -->
+  <rect x="8" y="20" width="200" height="190" rx="10" fill="#eef4fd" stroke="#1f5fbf" stroke-width="2"/>
+  <text x="108" y="40" text-anchor="middle" font-weight="700" font-size="12">Red de la casa</text>
+  <text x="108" y="55" text-anchor="middle" fill="#5b6476">192.168.1.0/24 (privada)</text>
+  <rect x="24" y="68" width="168" height="42" rx="6" fill="#fff" stroke="#9db6e0"/>
+  <text x="108" y="86" text-anchor="middle" font-weight="700">PC con sensor.py</text>
+  <text x="108" y="101" text-anchor="middle" fill="#5b6476">192.168.1.20</text>
+  <rect x="24" y="150" width="168" height="44" rx="6" fill="#fff" stroke="#1f5fbf" stroke-width="1.5"/>
+  <text x="108" y="168" text-anchor="middle" font-weight="700">Router (NAT/PAT)</text>
+  <text x="108" y="184" text-anchor="middle" fill="#5b6476">IP pública 181.50.1.2</text>
+  <line x1="108" y1="110" x2="108" y2="148" stroke="#3a4252" marker-end="url(#m)"/>
+  <!-- navegador -->
+  <rect x="8" y="240" width="200" height="70" rx="10" fill="#eef8f1" stroke="#1f9d55" stroke-width="2"/>
+  <text x="108" y="266" text-anchor="middle" font-weight="700" font-size="12">Navegador</text>
+  <text x="108" y="284" text-anchor="middle" fill="#5b6476">celular con datos, otro PC...</text>
+  <!-- cloudshell -->
+  <rect x="8" y="340" width="200" height="70" rx="10" fill="#fdf1e3" stroke="#e07b00" stroke-width="2"/>
+  <text x="108" y="366" text-anchor="middle" font-weight="700" font-size="12">AWS CloudShell</text>
+  <text x="108" y="384" text-anchor="middle" fill="#5b6476">terminal en el navegador</text>
+  <!-- internet -->
+  <ellipse cx="300" cy="215" rx="62" ry="40" fill="#f4f6fa" stroke="#3a4252"/>
+  <text x="300" y="219" text-anchor="middle" font-weight="700" font-size="12">Internet</text>
+  <line x1="192" y1="172" x2="245" y2="200" stroke="#1f5fbf" stroke-width="2" marker-end="url(#m)"/>
+  <line x1="208" y1="275" x2="248" y2="240" stroke="#1f9d55" stroke-width="2" marker-end="url(#m)"/>
+  <line x1="208" y1="370" x2="270" y2="252" stroke="#e07b00" stroke-width="2" marker-end="url(#m)"/>
+  <!-- AWS -->
+  <rect x="390" y="10" width="322" height="410" rx="10" fill="#fffaf3" stroke="#e07b00" stroke-width="2"/>
+  <text x="551" y="32" text-anchor="middle" font-weight="700" font-size="12">AWS · Región us-east-2 (Ohio)</text>
+  <rect x="405" y="45" width="292" height="360" rx="8" fill="#fff" stroke="#9aa3b2" stroke-dasharray="5 3"/>
+  <text x="551" y="64" text-anchor="middle" font-weight="700">VPC por defecto · 172.31.0.0/16</text>
+  <rect x="420" y="80" width="262" height="42" rx="6" fill="#f4f6fa" stroke="#3a4252"/>
+  <text x="551" y="98" text-anchor="middle" font-weight="700">Internet Gateway</text>
+  <text x="551" y="113" text-anchor="middle" fill="#5b6476">traduce 3.15.20.25 &lt;-&gt; 172.31.5.10 (NAT 1:1)</text>
+  <line x1="362" y1="210" x2="418" y2="102" stroke="#3a4252" stroke-width="2" marker-end="url(#m)"/>
+  <rect x="420" y="140" width="262" height="252" rx="6" fill="#fbfcfe" stroke="#9aa3b2"/>
+  <text x="551" y="158" text-anchor="middle" font-weight="700">Subred pública · zona us-east-2a</text>
+  <rect x="436" y="170" width="230" height="208" rx="6" fill="#fdecec" stroke="#d64545" stroke-width="2"/>
+  <text x="551" y="188" text-anchor="middle" font-weight="700" fill="#b02a2a">Security Group lab3-iot-sg</text>
+  <text x="551" y="203" text-anchor="middle" font-size="9.5" fill="#5b6476">5005/UDP · 5006/TCP · 8080/TCP: 0.0.0.0/0</text>
+  <text x="551" y="216" text-anchor="middle" font-size="9.5" fill="#5b6476">22/TCP: solo la IP de CloudShell</text>
+  <rect x="452" y="228" width="198" height="138" rx="6" fill="#fff" stroke="#13294b" stroke-width="1.5"/>
+  <text x="551" y="248" text-anchor="middle" font-weight="700" font-size="12">Instancia EC2 lab3-iot</text>
+  <text x="551" y="264" text-anchor="middle" fill="#5b6476">Ubuntu 24.04 · t3.micro</text>
+  <text x="551" y="280" text-anchor="middle" fill="#5b6476">IP privada 172.31.5.10</text>
+  <rect x="466" y="292" width="170" height="62" rx="5" fill="#eef4fd" stroke="#1f5fbf"/>
+  <text x="551" y="310" text-anchor="middle" font-weight="700">servicio iot-server</text>
+  <text x="551" y="326" text-anchor="middle" font-size="10">server.py (systemd)</text>
+  <text x="551" y="342" text-anchor="middle" font-size="10" fill="#5b6476">UDP 5005 · TCP 5006 · HTTP 8080</text>
+  <line x1="665" y1="122" x2="665" y2="168" stroke="#3a4252" stroke-width="2" marker-end="url(#m)"/>
+</svg>
+<figcaption>Figura 1. Camino desde un sensor en casa hasta el servidor en AWS. Las IP son de ejemplo.</figcaption>
+</figure>
+<p>El tráfico atraviesa dos traducciones de direcciones: la del router de la casa (que cambia la IP privada del PC por la IP pública de la casa) y la del Internet Gateway de AWS (que cambia la IP pública de la instancia por su IP privada). Antes de llegar al programa, el Security Group decide si el paquete pasa según su protocolo y puerto.</p>
+
+<!-- ================================================================ 2 -->
+<h1>2. Los servicios de AWS que se usan</h1>
+
+<h2>2.1 Región y zona de disponibilidad</h2>
+<p>Una <b>región</b> es una zona geográfica donde AWS tiene centros de datos; aquí se usa <code>us-east-2</code>, en Ohio, Estados Unidos, que es la región del proyecto. Cada región se divide en <b>zonas de disponibilidad</b> (<code>us-east-2a</code>, <code>us-east-2b</code>, <code>us-east-2c</code>): centros de datos separados físicamente, con energía y red independientes. Los recursos se crean en una región concreta, por eso el script recibe <code>--region us-east-2</code> en cada comando. La distancia física también importa: un paquete desde Colombia hasta Ohio tarda decenas de milisegundos (sección 4.11).</p>
+
+<h2>2.2 VPC y subred</h2>
+<p>Una <b>VPC</b> (<i>Virtual Private Cloud</i>) es una red privada virtual, aislada de las de otros clientes de AWS. Es el equivalente a la red de la casa, pero dentro de AWS. Cada cuenta trae una <b>VPC por defecto</b> en cada región, con el rango privado <code>172.31.0.0/16</code> (65 536 direcciones). El script usa esa VPC para no tener que diseñar una red.</p>
+<p>Una <b>subred</b> es una porción de la VPC dentro de una sola zona de disponibilidad. La VPC por defecto tiene una subred por zona, de tamaño <code>/20</code> (4096 direcciones), por ejemplo <code>172.31.0.0/20</code>. Son subredes <b>públicas</b>: su tabla de rutas envía el tráfico de internet al Internet Gateway, y a las instancias que se crean en ellas se les puede asignar una IP pública. El script elige la primera subred por defecto ordenada por zona.</p>
+
+<h2>2.3 Internet Gateway y tabla de rutas</h2>
+<p>El <b>Internet Gateway (IGW)</b> es la puerta de enlace entre la VPC e internet, el equivalente al router de la casa. Hace dos cosas:</p>
+<ul>
+  <li><b>Enrutar:</b> la tabla de rutas de la subred tiene la entrada <code>0.0.0.0/0 -&gt; igw-...</code>, que significa "todo lo que no sea de la VPC, enviarlo al gateway". La otra entrada, <code>172.31.0.0/16 -&gt; local</code>, mantiene el tráfico interno dentro de la VPC.</li>
+  <li><b>Traducir direcciones (NAT 1:1):</b> la instancia solo tiene configurada su IP privada. Cuando un paquete sale, el IGW cambia la IP de origen privada por la pública; cuando un paquete llega a la IP pública, la cambia por la privada. A diferencia del router de la casa, la relación es una IP pública por cada IP privada, sin compartir.</li>
+</ul>
+
+<h2>2.4 Instancia EC2 y AMI</h2>
+<p><b>EC2</b> (<i>Elastic Compute Cloud</i>) es el servicio de máquinas virtuales de AWS. Una <b>instancia</b> es una de esas máquinas. El script crea una llamada <code>lab3-iot</code>:</p>
+<table>
+  <tr><th style="width:28%">Parámetro</th><th style="width:24%">Valor</th><th>Significado</th></tr>
+  <tr><td>Tipo de instancia</td><td><code>t3.micro</code></td><td>2 vCPU y 1 GiB de RAM. La familia <i>t</i> es "con ráfagas": rinde poco de forma sostenida pero puede usar más CPU por momentos. Sobra para este servidor.</td></tr>
+  <tr><td>AMI</td><td>Ubuntu Server 24.04</td><td>La <i>Amazon Machine Image</i> es la plantilla del disco con el sistema operativo. El script pide a AWS el identificador de la versión más reciente publicada por Canonical, el fabricante de Ubuntu.</td></tr>
+  <tr><td>Disco (EBS)</td><td>El de la AMI</td><td>Un volumen de almacenamiento en red que se conecta a la instancia. Se borra al terminar la instancia.</td></tr>
+  <tr><td>Etiquetas</td><td><code>Name=lab3-iot</code></td><td>Sirven para que el script encuentre la instancia la próxima vez y para borrarla después sin tocar otros recursos.</td></tr>
+</table>
+<p>Una instancia tiene varios estados: <b>running</b> (encendida, se cobra), <b>stopped</b> (apagada, solo se cobra el disco) y <b>terminated</b> (borrada para siempre).</p>
+
+<h2>2.5 Security Group</h2>
+<p>Un <b>Security Group</b> es un firewall virtual que se aplica a la interfaz de red de la instancia. Funciona en las capas de red y de transporte: cada regla dice qué <b>protocolo</b> (TCP o UDP), qué <b>puerto</b> y desde qué <b>rango de direcciones de origen</b> se permite el tráfico de entrada. Todo lo que no esté permitido se descarta. El script crea <code>lab3-iot-sg</code> con estas reglas:</p>
+<table>
+  <tr><th>Protocolo</th><th>Puerto</th><th>Origen</th><th>Para qué</th></tr>
+  <tr><td>UDP</td><td>5005</td><td><code>0.0.0.0/0</code> (cualquiera)</td><td>Mediciones de los sensores</td></tr>
+  <tr><td>TCP</td><td>5006</td><td><code>0.0.0.0/0</code></td><td>Alarmas de los sensores</td></tr>
+  <tr><td>TCP</td><td>8080</td><td><code>0.0.0.0/0</code></td><td>Panel web (HTTP)</td></tr>
+  <tr><td>TCP</td><td>22</td><td><code>IP_de_CloudShell/32</code> (una sola IP)</td><td>SSH para administrar la instancia</td></tr>
+</table>
+<p>El tráfico de <b>salida</b> está permitido por defecto. Además el Security Group es <b>con estado</b> (sección 4.6): las respuestas a una conexión permitida pasan solas, sin reglas extra. Por eso el ACK del servidor y las respuestas HTTP llegan al cliente.</p>
+<div class="nota">Una regla con el protocolo equivocado es el error más común: si la regla del 5005 fuera TCP, las alarmas llegarían pero las mediciones UDP serían descartadas en silencio, y el sensor no se enteraría porque UDP no confirma la entrega.</div>
+
+<h2>2.6 Par de claves</h2>
+<p>Para entrar a la instancia por SSH no se usa contraseña sino criptografía de clave pública. El script crea el par <code>lab3-iot-key</code> de tipo <b>Ed25519</b>:</p>
+<ul>
+  <li>La <b>clave pública</b> la guarda AWS y la instala en la instancia al crearla (en <code>/home/ubuntu/.ssh/authorized_keys</code>).</li>
+  <li>La <b>clave privada</b> AWS la entrega una sola vez y el script la guarda en CloudShell como <code>~/.ssh/lab3-iot-key.pem</code>, con permisos <code>400</code> (solo lectura para el dueño). SSH se niega a usar una clave privada que otros usuarios puedan leer.</li>
+</ul>
+<p>Al conectarse, el servidor SSH le pide al cliente que firme un dato con la clave privada y verifica la firma con la pública. Así se demuestra que se tiene la clave sin enviarla nunca por la red.</p>
+
+<h2>2.7 IP pública</h2>
+<p>Al lanzar la instancia, el script pide <code>AssociatePublicIpAddress=true</code>, y AWS le asigna una IPv4 pública de su bloque de direcciones. Hay tres detalles importantes:</p>
+<ul>
+  <li><b>La instancia no la ve:</b> si dentro de la instancia se ejecuta <code>ip addr</code>, solo aparece la privada <code>172.31.x.x</code>. La pública existe únicamente en el Internet Gateway. Por eso <code>server.py</code>, que antes averiguaba su IP mirando la interfaz de red, ahora la recibe con <code>--ip-publica</code>.</li>
+  <li><b>Cambia al apagar:</b> si la instancia se detiene, AWS libera la IP pública; al encenderla le da otra. El servicio la consulta en cada arranque (sección 2.8) y el script imprime la nueva.</li>
+  <li><b>No es fija:</b> para una IP que nunca cambie existe la <i>Elastic IP</i>, pero no hace falta para la prueba.</li>
+</ul>
+
+<h2>2.8 Servicio de metadatos (IMDS)</h2>
+<p>Cada instancia puede consultar información sobre sí misma en la dirección especial <code>169.254.169.254</code>, que solo responde desde dentro de la instancia. Ahí está, entre otras cosas, la IP pública. El script de arranque del servicio la usa así:</p>
+<pre><code>TOKEN=$(curl -s -X PUT -H 'X-aws-ec2-metadata-token-ttl-seconds: 300' http://169.254.169.254/latest/api/token)
+IP=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/public-ipv4)
+exec python3 -u server.py --ip-publica "$IP"</code></pre>
+<p>Es una consulta HTTP normal. La instancia se creó con <b>IMDSv2 obligatorio</b> (<code>HttpTokens=required</code>): primero hay que pedir un token con <code>PUT</code> y luego usarlo en cada consulta. Esto evita que un atacante que logre que el servidor haga peticiones HTTP por él pueda leer los metadatos.</p>
+
+<h2>2.9 CloudShell</h2>
+<p><b>CloudShell</b> es una pequeña máquina Linux que AWS abre para cada usuario y que se maneja desde el navegador. Ya tiene instalada la herramienta <code>aws</code> y la sesión de la cuenta iniciada, así que los comandos del script se ejecutan con los permisos de quien abrió la consola, sin crear claves de acceso. Su carpeta personal (<code>~</code>) se conserva entre sesiones; ahí quedan la clave privada y el proyecto.</p>
+<p>CloudShell sale a internet con su propia IP pública. El script la averigua con <code>https://checkip.amazonaws.com</code> y abre SSH solo para ella. Esa IP puede cambiar entre sesiones; si pasa, volver a ejecutar el script agrega la nueva.</p>
+
+<!-- ================================================================ 3 -->
+<h1>3. Qué hace el script aws_crear.sh, paso a paso</h1>
+<p>El script se ejecuta en CloudShell con <code>bash deploy/aws_crear.sh</code>. Usa la herramienta <code>aws</code>, que traduce cada comando en una llamada HTTPS a la API de AWS. Antes de crear algo pregunta si ya existe, así que se puede ejecutar varias veces sin duplicar recursos.</p>
+<table>
+  <tr><th style="width:5%">#</th><th style="width:28%">Paso</th><th>Qué hace y con qué comando</th></tr>
+  <tr><td>1</td><td>Verificar la cuenta</td><td><code>aws sts get-caller-identity</code> confirma que hay credenciales válidas. <code>curl checkip.amazonaws.com</code> obtiene la IP pública de CloudShell.</td></tr>
+  <tr><td>2</td><td>Buscar la red</td><td><code>ec2 describe-vpcs</code> y <code>describe-subnets</code> encuentran la VPC y una subred por defecto.</td></tr>
+  <tr><td>3</td><td>Security Group</td><td><code>ec2 create-security-group</code> lo crea y <code>authorize-security-group-ingress</code> agrega las cuatro reglas. Si una regla ya existe, AWS responde <code>InvalidPermission.Duplicate</code> y el script lo toma como éxito.</td></tr>
+  <tr><td>4</td><td>Par de claves</td><td><code>ec2 create-key-pair --key-type ed25519</code> y guarda la clave privada con permisos 400.</td></tr>
+  <tr><td>5</td><td>Imagen</td><td><code>ssm get-parameter</code> consulta el parámetro público donde Canonical publica la AMI vigente de Ubuntu 24.04. Si falla, la busca con <code>describe-images</code>.</td></tr>
+  <tr><td>6</td><td>Lanzar la instancia</td><td><code>ec2 run-instances</code> con tipo, imagen, clave, subred, Security Group, IP pública, IMDSv2 y etiquetas. Luego <code>ec2 wait instance-running</code> espera a que encienda y se lee su IP pública.</td></tr>
+  <tr><td>7</td><td>Esperar SSH</td><td>Intenta conectarse cada 5 s (hasta 40 veces), porque Ubuntu tarda en arrancar el servicio SSH aunque la instancia ya figure como <i>running</i>.</td></tr>
+  <tr><td>8</td><td>Copiar el código</td><td>Empaqueta <code>server/</code> con <code>tar</code> y lo envía por la misma conexión SSH a <code>/opt/lab3-iot</code>. No usa GitHub porque el repositorio es privado.</td></tr>
+  <tr><td>9</td><td>Instalar el servicio</td><td>Crea <code>/usr/local/bin/iot-server-start</code> (lee la IP pública del IMDS y arranca <code>server.py</code>) y el servicio <code>iot-server</code> de systemd.</td></tr>
+  <tr><td>10</td><td>Verificar</td><td>Desde CloudShell hace <code>GET http://IP:8080/api/estado</code>. Si responde, el Security Group, el IGW y el servidor funcionan de punta a punta.</td></tr>
+</table>
+
+<h3>El servicio de systemd</h3>
+<p><b>systemd</b> es el programa que arranca y vigila los servicios de Linux. El archivo <code>/etc/systemd/system/iot-server.service</code> le dice:</p>
+<pre><code>[Unit]
+After=network-online.target     # arrancar cuando la red ya esté lista
+[Service]
+User=ubuntu                       # sin permisos de administrador
+ExecStart=/usr/local/bin/iot-server-start
+Restart=on-failure                # si el programa se cae, reiniciarlo
+RestartSec=3
+[Install]
+WantedBy=multi-user.target        # arrancar al encender la instancia</code></pre>
+<p>Gracias a esto el servidor sigue corriendo al cerrar CloudShell o la sesión SSH, y se recupera solo de un fallo. Se ejecuta con el usuario <code>ubuntu</code>, sin privilegios, lo que es posible porque los puertos 5005, 5006 y 8080 son mayores que 1023 (los puertos bien conocidos requieren privilegios en Linux).</p>
+
+<h3>El script aws_borrar.sh</h3>
+<p>Pide escribir <code>BORRAR</code> y luego, en orden: termina la instancia (su disco se borra con ella), espera a que termine, borra el Security Group (reintenta porque la interfaz de red tarda unos segundos en liberarse y mientras tanto AWS no deja borrarlo) y borra el par de claves. Solo toca recursos con los nombres <code>lab3-iot</code>, <code>lab3-iot-sg</code> y <code>lab3-iot-key</code>.</p>
+
+<!-- ================================================================ 4 -->
+<h1>4. Conceptos de redes</h1>
+
+<h2>4.1 Direcciones IP públicas y privadas</h2>
+<p>Una dirección IPv4 tiene 32 bits, escritos como cuatro números de 0 a 255. Como solo existen unos 4300 millones, no alcanzan para todos los dispositivos del mundo. La solución es que las redes internas usen rangos <b>privados</b> (definidos en el RFC 1918), que se repiten en millones de redes y no se enrutan en internet:</p>
+<table>
+  <tr><th>Rango privado</th><th>CIDR</th><th>Dónde aparece en este proyecto</th></tr>
+  <tr><td>10.0.0.0 – 10.255.255.255</td><td><code>10.0.0.0/8</code></td><td>Redes empresariales; algunos operadores móviles</td></tr>
+  <tr><td>172.16.0.0 – 172.31.255.255</td><td><code>172.16.0.0/12</code></td><td><b>La VPC de AWS</b> (<code>172.31.0.0/16</code>)</td></tr>
+  <tr><td>192.168.0.0 – 192.168.255.255</td><td><code>192.168.0.0/16</code></td><td><b>La red de la casa</b> (<code>192.168.1.0/24</code>)</td></tr>
+</table>
+<p>Una dirección <b>pública</b> es única en todo internet y la asigna un proveedor (el operador de internet de la casa o AWS). Para que dos equipos con IP privada en redes distintas se comuniquen, al menos uno debe ser alcanzable por una IP pública. En este proyecto ese es el servidor.</p>
+
+<h2>4.2 Notación CIDR y máscaras</h2>
+<p>La notación <b>CIDR</b> escribe una red como <code>dirección/prefijo</code>. El prefijo indica cuántos bits de la izquierda son fijos (la parte de red); el resto identifica a cada equipo. La cantidad de direcciones es 2<sup>(32 - prefijo)</sup>.</p>
+<table>
+  <tr><th>CIDR</th><th>Máscara</th><th>Direcciones</th><th>Uso en el proyecto</th></tr>
+  <tr><td><code>0.0.0.0/0</code></td><td>0.0.0.0</td><td>Todas (2<sup>32</sup>)</td><td>"Cualquier origen" en las reglas del Security Group; "todo internet" en la tabla de rutas</td></tr>
+  <tr><td><code>172.31.0.0/16</code></td><td>255.255.0.0</td><td>65 536</td><td>La VPC por defecto</td></tr>
+  <tr><td><code>172.31.0.0/20</code></td><td>255.255.240.0</td><td>4 096</td><td>Una subred de la VPC</td></tr>
+  <tr><td><code>192.168.1.0/24</code></td><td>255.255.255.0</td><td>256</td><td>La red típica de una casa</td></tr>
+  <tr><td><code>181.50.1.2/32</code></td><td>255.255.255.255</td><td>1</td><td>La regla de SSH: solo la IP de CloudShell</td></tr>
+</table>
+<p>En cada subred de AWS se reservan 5 direcciones (la de red, la del router de la VPC, la del DNS, una para uso futuro y la de broadcast), así que una <code>/20</code> deja 4091 utilizables.</p>
+
+<h2>4.3 NAT y PAT</h2>
+<p><b>NAT</b> (<i>Network Address Translation</i>) es la técnica por la que un equipo intermedio cambia las direcciones IP de los paquetes que pasan por él. En este despliegue hay dos tipos:</p>
+<h3>NAT 1:1 en el Internet Gateway de AWS</h3>
+<p>Una IP pública corresponde a una sola IP privada. Solo cambia la dirección; los puertos no se tocan. Funciona en ambas direcciones, por eso cualquier equipo de internet puede iniciar una conexión hacia la instancia.</p>
+<h3>PAT (NAT con puertos) en el router de la casa</h3>
+<p>Todos los equipos de la casa comparten una sola IP pública. Para distinguirlos, el router también cambia el <b>puerto de origen</b> y guarda la correspondencia en una tabla:</p>
+<table>
+  <tr><th>Interno (IP:puerto)</th><th>Externo (IP:puerto)</th><th>Destino</th><th>Protocolo</th></tr>
+  <tr><td>192.168.1.20:39737</td><td>181.50.1.2:51234</td><td>3.15.20.25:5005</td><td>UDP (sensor de temperatura)</td></tr>
+  <tr><td>192.168.1.20:42032</td><td>181.50.1.2:51235</td><td>3.15.20.25:5005</td><td>UDP (sensor de humedad)</td></tr>
+  <tr><td>192.168.1.33:50116</td><td>181.50.1.2:51240</td><td>3.15.20.25:5006</td><td>TCP (alarma de otro PC)</td></tr>
+</table>
+<p>Cuando llega una respuesta a <code>181.50.1.2:51240</code>, el router busca en la tabla y la reenvía a <code>192.168.1.33:50116</code>. Una consecuencia: <b>desde internet no se puede iniciar una conexión hacia el sensor</b>, porque el router no tiene entrada en la tabla para ella. Por eso en esta arquitectura siempre es el sensor quien inicia la comunicación, y el servidor tiene IP pública.</p>
+<p>Las entradas de la tabla caducan si no hay tráfico. Para UDP suele ser poco tiempo, del orden de segundos a un par de minutos. El sensor envía cada 2 s, así que normalmente conserva el mismo puerto externo; si se pausa un rato, el router puede asignarle uno nuevo. El servidor no lo confunde con otro sensor porque los agrupa por <code>sensor_id</code>.</p>
+<div class="clave"><b>Lo que se observa en el panel:</b> el campo <i>Origen UDP</i> ya no muestra <code>192.168.1.20</code> sino la IP pública de la casa con el puerto que eligió el router. Dos sensores en el mismo PC aparecen con la misma IP y distinto puerto: es la multiplexación por puertos de la capa de transporte, ahora aplicada por el NAT.</div>
+<div class="nota">Algunos operadores usan <b>CGNAT</b>: el router de la casa ni siquiera recibe una IP pública, sino una privada (por ejemplo del rango <code>100.64.0.0/10</code>), y el operador hace otro NAT más. Para los sensores no cambia nada porque ellos inician la comunicación, pero es la razón por la que no se podía alojar el servidor en un PC de la casa con redirección de puertos.</div>
+
+<h2>4.4 Recorrido completo de un datagrama UDP</h2>
+<p>Así cambian las direcciones de una medición desde el PC hasta <code>server.py</code> (direcciones de ejemplo):</p>
+<table>
+  <tr><th style="width:26%">Tramo</th><th>IP:puerto origen</th><th>IP:puerto destino</th><th style="width:30%">Qué pasó</th></tr>
+  <tr><td>1. Sale del PC</td><td>192.168.1.20:39737</td><td>3.15.20.25:5005</td><td>El sistema operativo eligió el puerto efímero 39737</td></tr>
+  <tr><td>2. Sale del router</td><td><b>181.50.1.2:51234</b></td><td>3.15.20.25:5005</td><td>PAT: cambió IP y puerto de origen</td></tr>
+  <tr><td>3. Cruza internet</td><td>181.50.1.2:51234</td><td>3.15.20.25:5005</td><td>Los routers del camino solo miran la IP de destino</td></tr>
+  <tr><td>4. Pasa el IGW</td><td>181.50.1.2:51234</td><td><b>172.31.5.10</b>:5005</td><td>NAT 1:1: cambió la IP de destino</td></tr>
+  <tr><td>5. Security Group</td><td colspan="2">Regla UDP 5005 desde 0.0.0.0/0: permitido</td><td>Si no hubiera regla, se descarta sin aviso</td></tr>
+  <tr><td>6. Llega a server.py</td><td colspan="2"><code>recvfrom()</code> devuelve origen <code>181.50.1.2:51234</code></td><td>Es lo que se guarda como <i>Origen UDP</i></td></tr>
+</table>
+<p>En cada router del camino el datagrama se desencapsula hasta la capa de red, se decide por dónde enviarlo según la IP de destino, se reduce en uno el campo TTL del encabezado IP y se vuelve a encapsular en la trama de la siguiente red. El encabezado UDP (puertos, longitud y checksum) solo lo modifican los equipos que hacen NAT; como el checksum de UDP incluye las direcciones IP, el NAT también lo recalcula.</p>
+
+<h2>4.5 Recorrido de una alarma TCP</h2>
+<p>Una alarma hace el mismo camino, pero dentro de una conexión. El handshake de tres vías ahora cruza internet y los dos NAT:</p>
+<ol>
+  <li><b>SYN:</b> el PC envía <code>192.168.1.20:50116 -&gt; 3.15.20.25:5006</code>. El router crea una entrada en su tabla y lo reenvía como <code>181.50.1.2:51240</code>. El IGW traduce el destino a <code>172.31.5.10</code> y el Security Group lo permite por la regla 5006/TCP.</li>
+  <li><b>SYN-ACK:</b> la instancia responde a <code>181.50.1.2:51240</code>. El Security Group lo deja salir (y, por tener estado, ya tiene registrada la conexión). El IGW pone la IP pública como origen. El router encuentra la entrada y lo entrega al PC.</li>
+  <li><b>ACK:</b> el PC confirma y la conexión queda establecida. Luego van el JSON, el ACK de aplicación y el cierre FIN/ACK.</li>
+</ol>
+<p>Si en vez de una respuesta el sensor recibe <code>Connection refused</code>, significa que el paquete llegó a la instancia pero ningún programa escuchaba en ese puerto (el sistema responde con un segmento RST). Si recibe <code>timed out</code>, el SYN se perdió en el camino o fue descartado por un firewall, por ejemplo porque falta la regla en el Security Group. Esta diferencia ayuda a diagnosticar problemas.</p>
+
+<h2>4.6 Firewalls con estado</h2>
+<p>Un firewall <b>sin estado</b> revisa cada paquete por separado: habría que escribir una regla para la ida y otra para la vuelta. Un firewall <b>con estado</b> (<i>stateful</i>) recuerda las conversaciones permitidas, identificadas por su par de sockets y protocolo, y deja pasar automáticamente los paquetes de respuesta.</p>
+<ul>
+  <li><b>TCP:</b> sigue el estado de la conexión desde el SYN hasta el FIN.</li>
+  <li><b>UDP:</b> no hay conexión, así que el firewall considera "conversación" al flujo entre el mismo par de sockets y lo olvida tras un tiempo sin tráfico.</li>
+</ul>
+<p>Los Security Groups de AWS son con estado. El router de la casa también actúa como firewall con estado (es lo que hace la tabla de NAT). AWS también tiene <b>Network ACL</b>, que son sin estado y se aplican a toda la subred; la VPC por defecto las trae abiertas, por eso el script no las modifica.</p>
+
+<h2>4.7 Puertos y sockets en internet</h2>
+<p>Los conceptos de capa de transporte son los mismos que en la red local, pero ahora se ven a escala de internet:</p>
+<ul>
+  <li><b>Puertos registrados del servidor (5005, 5006, 8080):</b> son los que se abren en el Security Group y los que escuchan en la instancia. Fuera de ellos, nada de internet llega al servidor.</li>
+  <li><b>Puertos efímeros del cliente:</b> los elige el sistema operativo del PC y luego el router los cambia. El servidor solo ve el puerto que asignó el router.</li>
+  <li><b>Par de sockets:</b> cada conversación queda identificada por <code>IP_pública_casa:puerto_router &lt;-&gt; IP_pública_AWS:puerto_servicio</code>. Así miles de clientes pueden usar el mismo puerto 5006 sin mezclarse.</li>
+  <li><b>Puerto 22:</b> un puerto bien conocido (SSH), abierto solo para una IP. Es una buena práctica: exponer el mínimo necesario.</li>
+</ul>
+
+<h2>4.8 SSH y SCP</h2>
+<p><b>SSH</b> (<i>Secure Shell</i>) es un protocolo de capa de aplicación que funciona sobre TCP, en el puerto 22. Permite manejar otro equipo por la red con todo el tráfico cifrado. Al conectarse:</p>
+<ol>
+  <li>Se hace el handshake TCP normal.</li>
+  <li>Cliente y servidor acuerdan algoritmos y generan una clave de sesión con un intercambio de claves (Diffie-Hellman): ambos llegan a la misma clave sin enviarla por la red.</li>
+  <li>El cliente verifica la identidad del servidor con su <b>huella de host</b>. La primera vez la acepta y la guarda (el script lo hace con <code>StrictHostKeyChecking=accept-new</code>); las siguientes, si cambia, SSH avisa de un posible ataque.</li>
+  <li>El servidor verifica al usuario con la firma de la clave privada (sección 2.6).</li>
+</ol>
+<p>El script usa SSH para tres cosas: comprobar que la instancia arrancó, enviar el código empaquetado (el <code>tar</code> viaja cifrado dentro de la conexión) y ejecutar los comandos de instalación. <b>SCP</b> (y su sucesor SFTP) copian archivos usando el mismo canal SSH; la guía lo usa para traer la captura de tráfico.</p>
+<div class="nota">A diferencia de SSH, las mediciones, alarmas y el panel viajan <b>sin cifrar</b> por internet. Cualquier equipo en el camino podría leerlas. En una aplicación real se usarían TLS para TCP y HTTPS para el panel.</div>
+
+<h2>4.9 Enrutamiento y puerta de enlace</h2>
+<p>Cada equipo tiene una <b>tabla de rutas</b> que dice a quién entregar un paquete según su destino. Si el destino está en su propia red, lo envía directo; si no, se lo entrega a su <b>puerta de enlace predeterminada</b> (<i>default gateway</i>), la ruta <code>0.0.0.0/0</code>.</p>
+<ul>
+  <li>En el PC de la casa, la puerta de enlace es el router (<code>192.168.1.1</code>).</li>
+  <li>En la instancia, es el router virtual de la VPC (la dirección <code>.1</code> de la subred), y la tabla de rutas de la subred envía <code>0.0.0.0/0</code> al Internet Gateway.</li>
+  <li>Entre ambos, decenas de routers de distintos operadores van pasando el paquete según la IP de destino. Se puede ver el camino con <code>traceroute IP_PUBLICA</code> (Linux) o <code>tracert IP_PUBLICA</code> (Windows), aunque muchos routers de AWS no responden y aparecen como <code>* * *</code>.</li>
+</ul>
+
+<h2>4.10 Direcciones especiales</h2>
+<table>
+  <tr><th style="width:22%">Dirección</th><th>Significado</th><th style="width:32%">Dónde aparece</th></tr>
+  <tr><td><code>0.0.0.0</code></td><td>Al escuchar: "todas las interfaces del equipo". En una regla o ruta con <code>/0</code>: "cualquier dirección"</td><td><code>server.py --host 0.0.0.0</code>; reglas del Security Group</td></tr>
+  <tr><td><code>127.0.0.1</code></td><td>Loopback: el propio equipo, sin salir a la red</td><td>Pruebas locales</td></tr>
+  <tr><td><code>169.254.169.254</code></td><td>Dirección <i>link-local</i> (rango <code>169.254.0.0/16</code>), solo válida en la red inmediata. AWS la usa para el servicio de metadatos</td><td>Script de arranque (IMDS)</td></tr>
+  <tr><td><code>172.31.x.x</code></td><td>IP privada de la instancia dentro de la VPC</td><td><code>ip addr</code> en la instancia</td></tr>
+</table>
+<p>Es importante que el servidor escuche en <code>0.0.0.0</code> y no en <code>127.0.0.1</code>: con la segunda solo aceptaría conexiones desde la misma instancia, y nada de internet le llegaría aunque el Security Group lo permitiera.</p>
+
+<h2>4.11 Latencia y pérdida en internet</h2>
+<p>En la red local un paquete tarda menos de un milisegundo. Hasta Ohio tiene que recorrer varios miles de kilómetros y pasar por muchos routers, así que el tiempo de ida y vuelta (RTT) puede ser del orden de 60 a 150 ms desde Colombia, según el operador. Esto se nota en:</p>
+<ul>
+  <li><b>TCP:</b> el handshake necesita un RTT completo antes de enviar datos, y el cierre otro. Cada alarma tarda unos cientos de milisegundos en lugar de unos pocos.</li>
+  <li><b>UDP:</b> el datagrama sale de inmediato, sin esperar a nadie. La latencia solo retrasa su llegada.</li>
+  <li><b>Pérdida y desorden:</b> en internet es posible que se pierda o desordene algún datagrama. Ahí es donde el campo <code>seq</code> y los contadores de <i>perdidos / desordenados</i> del panel dejan de ser teóricos.</li>
+</ul>
+<p>Se puede medir con Wireshark: en una alarma, la diferencia de tiempo entre el SYN y el SYN-ACK es aproximadamente el RTT. Ojo: AWS no responde al <code>ping</code> de la instancia porque el Security Group no permite ICMP.</p>
+
+<!-- ================================================================ 5 -->
+<h1>5. Operación: ver logs, capturar tráfico, apagar y borrar</h1>
+<table>
+  <tr><th style="width:34%">Tarea</th><th>Cómo</th></tr>
+  <tr><td>Entrar a la instancia</td><td>Desde CloudShell: <code>ssh -i ~/.ssh/lab3-iot-key.pem -o UserKnownHostsFile=~/.ssh/lab3-iot-known_hosts ubuntu@IP</code></td></tr>
+  <tr><td>Ver el log del servidor</td><td><code>sudo journalctl -u iot-server -f</code> (es la misma salida que se veía en la terminal en la red local)</td></tr>
+  <tr><td>Ver puertos escuchando</td><td><code>ss -tulnp | grep -E "5005|5006|8080"</code>: los TCP aparecen en <code>LISTEN</code> y el UDP sin estado</td></tr>
+  <tr><td>Ver la IP privada</td><td><code>ip addr show</code>: aparece <code>172.31.x.x</code>, no la pública</td></tr>
+  <tr><td>Capturar tráfico</td><td><code>sudo tcpdump -i any -n -w captura.pcap "udp port 5005 or tcp port 5006"</code>, luego <code>scp</code> a CloudShell y <b>Actions -&gt; Download file</b></td></tr>
+  <tr><td>Actualizar el código</td><td>Subir el ZIP nuevo a CloudShell y volver a ejecutar <code>bash deploy/aws_crear.sh</code></td></tr>
+  <tr><td>Apagar sin borrar</td><td>Consola de EC2 -&gt; Instancias -&gt; <code>lab3-iot</code> -&gt; Detener. Para encender, volver a ejecutar el script</td></tr>
+  <tr><td>Borrar todo</td><td><code>bash deploy/aws_borrar.sh</code> y escribir <code>BORRAR</code></td></tr>
+</table>
+<p>En la captura hecha <b>dentro de la instancia</b> se verán como destino las IP privadas (<code>172.31.x.x</code>), porque el IGW ya hizo la traducción, y como origen las IP públicas de las casas. Si al mismo tiempo se captura con Wireshark en el PC del sensor, se verá su IP privada <code>192.168.x.x</code> como origen y la IP pública de AWS como destino. Comparar ambas capturas muestra el NAT en acción: es la misma conversación con direcciones distintas en cada extremo.</p>
+
+<!-- ================================================================ 6 -->
+<h1>6. Costos y seguridad</h1>
+<h2>6.1 Qué se cobra</h2>
+<table>
+  <tr><th style="width:28%">Recurso</th><th>Cuándo se cobra</th></tr>
+  <tr><td>Instancia t3.micro</td><td>Por segundo mientras está encendida</td></tr>
+  <tr><td>Disco EBS</td><td>Mientras exista, aunque la instancia esté detenida</td></tr>
+  <tr><td>IPv4 pública</td><td>Por hora mientras está asignada (AWS cobra las IPv4 públicas desde 2024). Al detener la instancia se libera</td></tr>
+  <tr><td>Tráfico</td><td>El que sale de AWS hacia internet; el de este proyecto es mínimo</td></tr>
+  <tr><td>Security Group, par de claves, CloudShell</td><td>Sin costo</td></tr>
+</table>
+<p>Con el plan Free todo se descuenta de los créditos. Aun así, lo correcto es borrar los recursos al terminar.</p>
+
+<h2>6.2 Medidas de seguridad que ya tiene el despliegue</h2>
+<ul>
+  <li><b>Mínima exposición:</b> solo cuatro puertos abiertos, y SSH limitado a una sola IP (<code>/32</code>).</li>
+  <li><b>Sin contraseñas:</b> SSH solo acepta la clave privada, que nunca sale de CloudShell.</li>
+  <li><b>Sin privilegios:</b> el servidor corre como el usuario <code>ubuntu</code>, no como administrador.</li>
+  <li><b>IMDSv2 obligatorio:</b> protege los metadatos de la instancia.</li>
+  <li><b>Validación de entrada:</b> el servidor descarta mensajes inválidos, limita su tamaño y escapa el texto en el panel.</li>
+  <li><b>Sin claves de acceso de AWS:</b> todo se hace con la sesión de la consola.</li>
+</ul>
+<h2>6.3 Lo que falta para un uso real</h2>
+<ul>
+  <li><b>Autenticación de sensores:</b> hoy cualquiera puede enviar mediciones o alarmas falsas a la IP pública.</li>
+  <li><b>Cifrado:</b> TLS para las alarmas y HTTPS para el panel; las mediciones UDP viajan en texto plano.</li>
+  <li><b>Persistencia:</b> los datos están en memoria y se pierden al reiniciar.</li>
+  <li><b>Límites de tráfico:</b> un atacante podría inundar el puerto UDP de datagramas.</li>
+</ul>
+
+<!-- ================================================================ 7 -->
+<h1>7. Resumen para la sustentación</h1>
+<table>
+  <tr><th style="width:32%">Pregunta</th><th>Respuesta corta</th></tr>
+  <tr><td>¿Qué es EC2?</td><td>El servicio de máquinas virtuales de AWS. La instancia <code>lab3-iot</code> es un Ubuntu donde corre <code>server.py</code> como servicio.</td></tr>
+  <tr><td>¿Por qué el servidor necesita IP pública y los sensores no?</td><td>Porque los sensores inician la comunicación. Sus routers hacen NAT y no aceptan conexiones entrantes, así que el extremo que recibe debe ser alcanzable desde internet.</td></tr>
+  <tr><td>¿Por qué la instancia no conoce su IP pública?</td><td>Porque solo tiene configurada la privada. El Internet Gateway hace NAT 1:1 entre ambas. Se consulta con el servicio de metadatos y se pasa con <code>--ip-publica</code>.</td></tr>
+  <tr><td>¿Qué es un Security Group?</td><td>Un firewall con estado que filtra por protocolo, puerto y origen, es decir, a nivel de capa de transporte y de red.</td></tr>
+  <tr><td>¿Por qué abrir 5005 como UDP y no TCP?</td><td>Porque las mediciones viajan en UDP. Las reglas se definen por protocolo; con la regla equivocada los datagramas se descartan y el sensor no se entera.</td></tr>
+  <tr><td>¿Por qué el panel muestra otra IP de origen?</td><td>Por el PAT del router de la casa: cambia la IP privada y el puerto efímero por su IP pública y otro puerto.</td></tr>
+  <tr><td>¿Qué significa 0.0.0.0/0 y /32?</td><td>Notación CIDR: <code>/0</code> es cualquier dirección y <code>/32</code> es una sola.</td></tr>
+  <tr><td>¿Cómo se administra la instancia?</td><td>Por SSH sobre TCP 22, cifrado y autenticado con un par de claves Ed25519.</td></tr>
+  <tr><td>¿Qué cambia respecto a la red local?</td><td>Hay NAT en ambos extremos, un firewall en la nube, más latencia y la posibilidad real de perder datagramas UDP. El código de la aplicación y los protocolos son los mismos.</td></tr>
+</table>
+<div class="clave"><b>Idea central:</b> el despliegue en AWS no cambia los protocolos de la aplicación, solo el camino. Sobre ese camino aparecen conceptos de la capa de red (IP públicas y privadas, CIDR, enrutamiento, NAT) que se suman a los de la capa de transporte (puertos, sockets, UDP, TCP, firewall por puerto) que ya usaba el laboratorio.</div>
+
+</body>
+</html>
